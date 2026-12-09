@@ -811,7 +811,7 @@ e.innerHTML='<div class="spl">'+RK.lock('sp')+'</div><div class="spw"><div class
 <div id="kpi"><div><i class="kic" data-i="building"></i><b id="k1">0</b><span>إجمالي الوحدات</span></div><div><i class="kic" data-i="tag"></i><b id="k2">0</b><span>مباعة</span></div><div><i class="kic" data-i="check"></i><b id="k3">0</b><span>معروضة للبيع</span></div><div><i class="kic" data-i="hourglass"></i><b id="k4">0</b><span>قيد الإنجاز</span></div><div class="kd" id="kd"></div></div>
 <div class="top"><label for="role">الدور:</label>
 <select id="role"><option value="admin">مدير</option><option value="sales">موظف مبيعات</option><option value="view">عرض فقط (الشاشة الكبيرة)</option><option value="partner">شريك</option></select><select id="emp" style="display:none"></select><span id="cn" class="cnb">● وضع تجريبي (بدون حفظ)</span><span id="who" style="font-size:13px;font-weight:700"></span><button id="lo">تسجيل الدخول</button><button class="adm" id="stf" style="display:none">الموظفون</button>
-<input class="adm" id="q" type="number" placeholder="رقم الوحدة السكنية" aria-label="بحث برقم الوحدة السكنية" style="width:150px"><button class="adm" id="go">بحث</button>
+<input class="adm" id="q" type="text" autocomplete="off" placeholder="رقم الوحدة السكنية" aria-label="بحث برقم الوحدة السكنية" style="width:150px"><button class="adm" id="go">بحث</button>
 <button class="adm" id="rq" style="display:none">طلبات البيع</button><button class="adm" id="prc" style="display:none">التسعير الجماعي</button><button class="adm" id="dsh" style="display:none">لوحة المؤشرات</button><button class="adm" id="lbb" style="display:none">الترتيب</button><button class="adm" id="imp">رفع Excel</button><button class="adm" id="rep">التقرير الشامل</button><button class="adm" id="lgb">سجل التغييرات</button><button class="adm" id="fit">عرض الكل</button><select id="afl" title="تصفية حسب المساحة"></select><select id="pfl" style="display:none" title="تصفية حسب الشريك"></select><button id="mys" style="display:none">وحداتي</button><button class="adm" id="bkp" style="display:none">تصدير Excel</button><button class="adm" id="aud" style="display:none">إدارة الحسابات</button><button class="adm" id="mon" style="display:none">تقرير الرقابة</button><button class="adm" id="fbk" style="display:none">نسخة احتياطية</button><button class="adm" id="rst" style="display:none">تصفير البيانات</button><button class="adm" id="ptn" style="display:none">الشركاء</button><button class="vw" id="fs">شاشة كاملة</button></div>
 <div class="bar" id="bar"></div><div id="seedb" style="display:none;padding:8px 12px;border:1px solid var(--build);border-radius:10px;background:rgba(220,38,38,.08);margin-bottom:8px;cursor:pointer;font-size:13px"></div><div id="pleg"></div><div id="ptleg" style="display:none"></div><div id="hleg" style="display:none;margin-bottom:8px;font-size:12px;color:var(--mut)">نسبة الإنجاز: 0% <span style="display:inline-block;width:160px;height:10px;border-radius:5px;vertical-align:middle;background:linear-gradient(90deg,hsl(0,85%,42%),hsl(60,85%,42%),hsl(120,85%,42%))"></span> 100%</div>
 <div id="mapw"><svg id="map"><g id="rg"><path id="bg"/><g id="pl"></g></g></svg><div id="mc"><div class="mcb"><button id="zi"></button><button id="zo"></button><button id="rl"></button><button id="rr"></button><button id="rz"></button></div><div class="mcs"><input id="rs" type="range" min="0" max="360" value="0" aria-label="تدوير المخطط"><b id="rv">0°</b></div></div></div>
@@ -3226,7 +3226,7 @@ function saleChk(u){const V=i=>$(i)?$(i).value:'',cp=colP(),nt=V('b_type'),on=V(
 function edit(id){const u=P[id],b=u.buyer||{name:'',phone:'',idn:'',date:new Date().toISOString().slice(0,10),pays:[0],pdates:[''],stype:'inst',due:'',init:false,initAmt:0,agent:ME};
  let h=`<h2>تعديل — القطعة ${u.id}</h2>`;
  h+=`<label class="f">الحالة<select id="e_st">${Object.keys(ST).map(k=>`<option value="${k}" ${k===u.status?'selected':''}>${ST[k].t}</option>`).join('')}</select></label>`;
- h+=inp('e_done','نسبة الإنجاز (%)',u.done||0,'number');if(role==='admin'&&zones.length)h+=`<label class="f">الزون${zoneSel('e_zn',ZMAP[u.id]||'')}</label>`;if(role==='sales')h+='<div class="note">سعر الوحدة السكنية ومساحتها يحددهما المدير فقط.</div>';if(role==='sales'&&u.status!=='sold')h+='<div class="note">تغيير الحالة إلى "مباعة" يرسل طلباً إلى المدير، ولا تُسجَّل الوحدة السكنية مباعة إلا بعد موافقته.</div>';
+ h+=inp('e_done','نسبة الإنجاز (%)',u.done||0,'number');if(canMg()&&zones.length)h+=`<label class="f">الزون${zoneSel('e_zn',ZMAP[u.id]||'')}</label>`;if(role==='sales')h+='<div class="note">سعر الوحدة السكنية ومساحتها يحددهما المدير فقط.</div>';if(role==='sales'&&u.status!=='sold')h+='<div class="note">تغيير الحالة إلى "مباعة" يرسل طلباً إلى المدير، ولا تُسجَّل الوحدة السكنية مباعة إلا بعد موافقته.</div>';
  if(role==='admin'||(role==='sales'&&u.status!=='sold'))h+=inp('e_area','المساحة (م²)',u.area,'number')+inp('e_price','السعر (د.ع)',u.price,'number');if(role==='admin')h+=`<label class="f">المبادرة (البيع بالتقسيط)<select id="e_init"><option value="0" ${u.init?'':'selected'}>غير مشمولة</option><option value="1" ${u.init?'selected':''}>مشمولة بالمبادرة</option></select></label>`;if(role==='admin'&&partners.length)h+=`<label class="f">الشريك<select id="e_pt"><option value="">بدون شريك</option>${partners.map(p=>`<option value="${p.id}" ${PMAP[u.id]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
  h+=`<div class="sec">بيانات المستفيد (تُحفظ إذا الحالة مباعة)</div>`+inp('b_name','الاسم الكامل',b.name)+inp('b_phone','الهاتف',b.phone)+inp('b_idn','رقم الهوية',b.idn)+inp('b_date','تاريخ الحجز',b.date,'date')+inp('b_cd','تاريخ العقد',b.cdate||'','date')+`<div class="sec">المبادرة</div><label class="f">الوحدة السكنية<select id="b_init"><option value="0" ${b.init||u.init?'':'selected'}>غير مشمولة بالمبادرة</option><option value="1" ${b.init||u.init?'selected':''}>مشمولة بالمبادرة</option></select></label><div id="initb">`+inp('b_ia','مبلغ المبادرة (د.ع) — يُخصم من سعر الوحدة السكنية',b.initAmt||0,'number')+`<div class="r"><span>السعر بعد الخصم</span><b id="init_net"></b></div></div><div class="sec">نظام البيع</div><label class="f">نوع البيع<select id="b_type"><option value="inst" ${SALET(b)==='inst'?'selected':''}>تقسيط</option><option value="cash" ${SALET(b)==='cash'?'selected':''}>كاش</option></select></label>`
   +`<div class="prow2">`+inp('b_p0','المقدمة (د.ع)',(b.pays||[])[0]||0,'number')+inp('b_imp','دفعة التحسينات (د.ع)',b.imp||0,'number')+`</div><div class="prow2">`+inp('b_d0','تاريخ المقدمة',pdates(b)[0]||'','date')+inp('b_impd','تاريخ دفعة التحسينات',b.impd||'','date')+`</div><div class="note">دفعة التحسينات يدفعها المشتري دفعة واحدة مثل المقدمة، وتُحتسب من ضمن السعر الكلي للوحدة السكنية.</div>`
@@ -3266,7 +3266,7 @@ function edit(id){const u=P[id],b=u.buyer||{name:'',phone:'',idn:'',date:new Dat
    {const ni=v('b_init')==='1',na=ni?+v('b_ia')||0:0;if(!!u.buyer.init!==ni)ch.push(`المبادرة: ${u.buyer.init?'مشمول':'غير مشمول'} ← ${ni?'مشمول':'غير مشمول'}`);if((+u.buyer.initAmt||0)!==na)ch.push(`مبلغ المبادرة: ${fz(u.buyer.initAmt)} ← ${fz(na)}`);u.buyer.init=ni;u.buyer.initAmt=na}
    {const op=pstOf(u.buyer);c.ps.forEach((x,i)=>{if(old[i]!==undefined&&i&&op[i]!==x)ch.push(`${lb(i)}: ${x?'تم تسجيله مسدداً':'أُعيد إلى مجدول'}`)})}
    u.buyer.stype=nt;u.buyer.pays=c.pays;u.buyer.pdates=c.pd;u.buyer.pst=c.ps;u.buyer.due=nt==='cash'?v('b_due'):'';{const ni=rnd(v('b_imp')),nd=ni?(v('b_impd')||c.pd[0]||v('b_date')):'';if((+u.buyer.imp||0)!==ni)ch.push(`دفعة التحسينات: ${fz(u.buyer.imp||0)} ← ${fz(ni)}`);u.buyer.imp=ni;u.buyer.impd=nd;u.buyer.rd=c.rd}}}else u.buyer=null;
-  if(role==='admin'&&$('e_pt'))setUnitPartner(u.id,$('e_pt').value,ch);if(role==='admin'&&$('e_zn'))setUnitZone(u.id,$('e_zn').value,ch);if(ch.length)log.unshift({t:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),who:WH(),unit:u.id,txt:ch.join(' | ')});
+  if(role==='admin'&&$('e_pt'))setUnitPartner(u.id,$('e_pt').value,ch);if(canMg()&&$('e_zn'))setUnitZone(u.id,$('e_zn').value,ch);if(ch.length)log.unshift({t:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),who:WH(),unit:u.id,txt:ch.join(' | ')});
   paint();show(id);keepOpen(id)}}
 
 const nz=s=>String(s==null?'':s).trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ');
@@ -4065,7 +4065,7 @@ function printReport(){
  try{rkPrint()}catch(e){alert('تعذّر فتح نافذة الطباعة من هذا المتصفح. افتح الصفحة في متصفح عادي ثم أعد المحاولة.')}}
 $('lgb').onclick=()=>{if(role!=='admin'){open_(`<h2>سجل التغييرات</h2><div class="note">السجل متاح للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`)}
  else open_(`<h2>سجل التغييرات</h2>`+(log.length?log.map(l=>`<div class="lg"><b>القطعة ${l.unit}</b> — ${esc(l.txt)}<small>${esc(l.who)} · ${l.t}</small></div>`).join(''):'<div class="note">لا توجد تعديلات حتى الآن.</div>')+`<button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close};
-function find(){const id=+$('q').value,u=P[id];if(!u){alert('رقم غير موجود');return}if(u.nogeo){show(id);return}zq=String(id);if(zview==='z'){renderZ();show(id);return}
+function find(){const id=UID($('q').value.trim().toUpperCase()),u=P[id];if(!u){alert('رقم غير موجود');return}if(u.nogeo){show(id);return}zq=String(id);if(zview==='z'){renderZ();show(id);return}
  document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));u.el.classList.add('hl');
  const r=w0.getBoundingClientRect();vb.w=110;setvb();const q=toView(u.cx,u.cy);vb.x=q[0]-vb.w/2;vb.y=q[1]-vb.h/2;setvb();show(id)}
 $('go').onclick=find;$('q').onkeydown=e=>{if(e.key==='Enter')find()};$('q').oninput=()=>{if($('q').value.trim()===''){const had=zq!==''||document.querySelector('.hl');zq='';document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));if(zview==='z')renderZ();else if(had)fit()}};$('fit').onclick=fit;$('rep').onclick=report;$('imp').onclick=importUI;$('fs').onclick=()=>{const e=document.documentElement;e.requestFullscreen&&e.requestFullscreen()};
@@ -4074,16 +4074,17 @@ $('role').onchange=updRole;$('emp').onchange=updRole;$('ov').onclick=e=>{if(e.ta
 const zones=[],phases=[],TRASH={},PLMAP={};D.PL.forEach(a=>{PLMAP[a[0]]=a});
 let ZMAP={},PHMAP={},zfl='all',zview='map',zq='',zsort='id',zgrp=true,zselMode=false;const zsel=new Set(),zcol={};
 const ZPAL=['#2563eb','#db2777','#16a34a','#ea580c','#7c3aed','#0891b2','#ca8a04','#dc2626','#0d9488','#4f46e5','#65a30d','#c026d3'];
+const canMg=()=>role==='admin'||role==='sales';
 const newZid=()=>'z'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function rebuildZmap(){ZMAP={};zones.forEach(z=>z.items.forEach(([a,b])=>{if(typeof a!=='number'||typeof b!=='number'){if(a===b&&P[a])ZMAP[a]=z.id;return}b=Math.min(b,a+200000);for(let i=a;i<=b;i++)if(P[i])ZMAP[i]=z.id}));PHMAP={};const zm=new Map(zones.map(z=>[z.id,z])),ps=new Set(phases.map(p=>p.id));Object.keys(ZMAP).forEach(i=>{const z=zm.get(ZMAP[i]);if(z&&z.ph&&ps.has(z.ph))PHMAP[i]=z.ph})}
 const phasesSorted=()=>phases.slice().sort((a,b)=>(a.order-b.order)||String(a.name).localeCompare(String(b.name),'ar',{numeric:true}));
 const phaseOf=u=>phases.find(p=>p.id===PHMAP[u.id])||null;
 const PHPAL=['#2563eb','#db2777','#16a34a','#ea580c','#7c3aed','#0891b2','#ca8a04','#dc2626'];
 const newPid=()=>'ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-function persistPhase(p){if(FB.ok&&FB.staff&&role==='admin')FB.M.setDoc(FB.M.doc(FB.db,'zones',p.id),{kind:'phase',name:p.name,color:p.color,order:p.order||0}).catch(fbErr)}
+function persistPhase(p){if(FB.ok&&FB.staff&&canMg())FB.M.setDoc(FB.M.doc(FB.db,'zones',p.id),{kind:'phase',name:p.name,color:p.color,order:p.order||0}).catch(fbErr)}
 const zonesSorted=()=>zones.slice().sort((a,b)=>(a.order-b.order)||String(a.name).localeCompare(String(b.name),'ar',{numeric:true}));
 const zoneOf=u=>zones.find(z=>z.id===ZMAP[u.id])||null;
-function persistZone(z){if(FB.ok&&FB.staff&&role==='admin')FB.M.setDoc(FB.M.doc(FB.db,'zones',z.id),{name:z.name,color:z.color,order:z.order||0,ph:z.ph||'',items:z.items.map(([a,b])=>({a,b}))}).catch(fbErr)}
+function persistZone(z){if(FB.ok&&FB.staff&&canMg())FB.M.setDoc(FB.M.doc(FB.db,'zones',z.id),{name:z.name,color:z.color,order:z.order||0,ph:z.ph||'',items:z.items.map(([a,b])=>({a,b}))}).catch(fbErr)}
 function unpersistZone(id){if(FB.ok&&FB.staff&&role==='admin')FB.M.deleteDoc(FB.M.doc(FB.db,'zones',id)).catch(fbErr)}
 function zonesListen(M,db){return M.onSnapshot(M.collection(db,'zones'),s=>{s.docChanges().forEach(c=>{const id=c.doc.id,rm=c.type==='removed',d=rm?null:c.doc.data();
  if(id.startsWith('ph')&&(rm?phases.some(p=>p.id===id):d.kind==='phase')){const k=phases.findIndex(p=>p.id===id);if(rm){if(k>=0)phases.splice(k,1);return}const p={id,name:d.name||'مرحلة',color:d.color||'#2563eb',order:+d.order||0};if(k>=0)Object.assign(phases[k],p);else phases.push(p);return}
@@ -4114,7 +4115,7 @@ function clusterUnits(ids,gap){const U=ids.map(i=>P[i]).filter(u=>u&&unitBB(u)),
  U.forEach((u,i)=>{const b=u.bb;cells(b[0]-gap,b[1]-gap,b[2]+gap,b[3]+gap).forEach(k=>{(grid.get(k)||[]).forEach(j=>{const c=U[j].bb;if(b[0]-gap<=c[2]&&c[0]-gap<=b[2]&&b[1]-gap<=c[3]&&c[1]-gap<=b[3]){const a=f(i),d=f(j);if(a!==d)par[a]=d}})});
   cells(b[0],b[1],b[2],b[3]).forEach(k=>{if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)})});
  const m=new Map();U.forEach((u,i)=>{const r=f(i);if(!m.has(r))m.set(r,[]);m.get(r).push(u.id)});return[...m.values()]}
-async function zoneAuto(gap){if(role!=='admin')return;if(zones.length&&!confirm('ستُستبدل الزونات الحالية بالتقسيم التلقائي الجديد، وتُفك ارتباطات الزونات بالمراحل (المراحل نفسها تبقى). هل تريد المتابعة؟'))return;
+async function zoneAuto(gap){if(!canMg())return;if(zones.length&&!confirm('ستُستبدل الزونات الحالية بالتقسيم التلقائي الجديد، وتُفك ارتباطات الزونات بالمراحل (المراحل نفسها تبقى). هل تريد المتابعة؟'))return;
  const cl=clusterUnits(Object.keys(P).map(Number),gap).map(ids=>{let sx=0,sy=0;ids.forEach(i=>{sx+=P[i].cx;sy+=P[i].cy});return{ids,x:sx/ids.length,y:sy/ids.length}}).sort((a,b)=>a.x-b.x||a.y-b.y);
  const old=zones.map(z=>z.id);zones.length=0;
  cl.forEach((c,i)=>zones.push({id:newZid()+i,name:'زون '+(i+1),color:'#64748b',ph:'',order:i+1,items:toItems(new Set(c.ids))}));rebuildZmap();
@@ -4128,7 +4129,7 @@ async function zoneClear(){if(role!=='admin'||!zones.length)return;if(!confirm(`
  if(FB.ok&&FB.staff){try{const M=FB.M,db=FB.db;for(let i=0;i<old.length;i+=400){const w=M.writeBatch(db);old.slice(i,i+400).forEach(id=>w.delete(M.doc(db,'zones',id)));await w.commit()}}catch(e){fbErr(e)}}
  paint();toast('تم حذف تقسيم الزونات')}
 /* واجهة إدارة الزونات */
-function phasesUI(){if(role!=='admin')return;
+function phasesUI(){if(!canMg())return;
  const phs=phasesSorted(),zs=zonesSorted(),uc=p=>Object.keys(PHMAP).filter(i=>PHMAP[i]===p.id).length;
  open_(`<h2>إدارة المراحل</h2><div class="note">المرحلة تضم عدداً من الزونات ولها لون خاص بها، وتُصنَّف الوحدات في الواجهة حسب المراحل.</div>`
   +(phs.length?phs.map(p=>`<div class="r"><span><i class="pd2" style="background:${p.color}"></i>${esc(p.name)}</span><span>${zs.filter(z=>z.ph===p.id).length} زون · ${uc(p)} وحدة <button class="zsm" data-pe="${p.id}">تعديل</button></span></div>`).join(''):'<div class="note">لا توجد مراحل بعد. أنشئ مرحلة ثم ضمّ إليها الزونات.</div>')
@@ -4136,19 +4137,19 @@ function phasesUI(){if(role!=='admin')return;
  $('cl').onclick=close;
  $('p_new').onclick=()=>{const p={id:newPid(),name:'مرحلة '+(phases.length+1),color:PHPAL[phases.length%PHPAL.length],order:phases.reduce((m,x)=>Math.max(m,x.order||0),0)+1};phases.push(p);persistPhase(p);log.unshift({t:TS(),who:WH(),unit:'—',txt:'إنشاء '+p.name});phaseEdit(p.id)};
  document.querySelectorAll('#card button[data-pe]').forEach(b=>b.onclick=()=>phaseEdit(b.dataset.pe))}
-function zonesUI(){if(role!=='admin')return;
+function zonesUI(){if(!canMg())return;
  const zs=zonesSorted();
  open_(`<h2>إدارة الزونات</h2><div class="note">الزون مجموعة من الوحدات (نطاقات أو أرقام متفرقة). تُضمّ الزونات إلى المراحل من «إدارة المراحل».</div>`
   +(zs.length?zs.map(z=>{const p=phases.find(x=>x.id===z.ph);return `<div class="r"><span>${esc(z.name)} ${p?`<small style="color:${p.color}">● ${esc(p.name)}</small>`:'<small style="opacity:.6">بدون مرحلة</small>'}</span><span>${setOf(z).size} وحدة <button class="zsm" data-ze="${z.id}">تعديل</button></span></div>`}).join(''):'<div class="note">لا توجد زونات بعد. أنشئ زوناً جديداً أو استخدم التقسيم التلقائي.</div>')
-  +`<button class="x pri" id="z_new">+ زون جديد</button><div class="sec">تقسيم تلقائي حسب تقارب القطع</div><label class="f">درجة التقارب<select id="z_gap"><option value="3">دقيقة (زونات صغيرة وكثيرة)</option><option value="8" selected>متوسطة</option><option value="12">واسعة (زونات كبيرة وقليلة)</option></select></label><div class="note">يجمع النظام القطع المتجاورة في زون واحد. الوحدات المضافة يدوياً تبقى بلا زون حتى تُسنَد.</div><button class="x" id="z_auto">تقسيم تلقائي</button>${zones.length?'<button class="x dan" id="z_clr">حذف تقسيم الزونات</button>':''}<button class="x" id="cl">إغلاق</button>`);
+  +`<button class="x pri" id="z_new">+ زون جديد</button><div class="sec">تقسيم تلقائي حسب تقارب القطع</div><label class="f">درجة التقارب<select id="z_gap"><option value="3">دقيقة (زونات صغيرة وكثيرة)</option><option value="8" selected>متوسطة</option><option value="12">واسعة (زونات كبيرة وقليلة)</option></select></label><div class="note">يجمع النظام القطع المتجاورة في زون واحد. الوحدات المضافة يدوياً تبقى بلا زون حتى تُسنَد.</div><button class="x" id="z_auto">تقسيم تلقائي</button>${zones.length&&role==='admin'?'<button class="x dan" id="z_clr">حذف تقسيم الزونات</button>':''}<button class="x" id="cl">إغلاق</button>`);
  $('cl').onclick=close;$('z_auto').onclick=()=>{const gp=+$('z_gap').value;close();zoneAuto(gp)};if($('z_clr'))$('z_clr').onclick=()=>{close();zoneClear()};
  $('z_new').onclick=()=>{const z={id:newZid(),name:'زون جديد',color:'#64748b',ph:'',order:zones.reduce((m,x)=>Math.max(m,x.order||0),0)+1,items:[]};zones.push(z);persistZone(z);zoneEdit(z.id)};
  document.querySelectorAll('#card button[data-ze]').forEach(b=>b.onclick=()=>zoneEdit(b.dataset.ze))}
-function phaseEdit(pid){const p=phases.find(x=>x.id===pid);if(!p||role!=='admin')return;
+function phaseEdit(pid){const p=phases.find(x=>x.id===pid);if(!p||!canMg())return;
  open_(`<h2><i class="pd2" style="background:${p.color}"></i>${esc(p.name)}</h2>`+inp('p_nm','اسم المرحلة',p.name)+inp('p_cl','لون المرحلة',p.color,'color')
   +`<div class="sec">الزونات المضمومة إلى هذه المرحلة</div>`
   +(zones.length?`<div class="zlist">${zonesSorted().map(z=>{const o=phases.find(x=>x.id===z.ph&&x.id!==p.id);return `<label class="zl"><input type="checkbox" data-pz="${z.id}" ${z.ph===p.id?'checked':''}> ${esc(z.name)} <small>(${setOf(z).size} وحدة)${o?` — حالياً في «${esc(o.name)}»`:''}</small></label>`}).join('')}</div><div class="note">تحديد زون موجود في مرحلة أخرى ينقله إلى هذه المرحلة بعد تأكيدك.</div>`:'<div class="note">لا توجد زونات بعد. أنشئ زونات من «إدارة المراحل».</div>')
-  +`<div id="re" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="p_sv">حفظ المرحلة</button><button class="x dan" id="p_del">حذف المرحلة</button><button class="x" id="pb">رجوع</button>`);
+  +`<div id="re" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="p_sv">حفظ المرحلة</button>${role==='admin'?'<button class="x dan" id="p_del">حذف المرحلة</button>':''}<button class="x" id="pb">رجوع</button>`);
  const er=m=>{$('re').textContent=m;$('re').style.display='block'};$('pb').onclick=phasesUI;
  $('p_sv').onclick=()=>{const nm=$('p_nm').value.trim();if(!nm)return er('اكتب اسماً للمرحلة');
   const chk=[...document.querySelectorAll('#card input[data-pz]')],mv=chk.filter(c=>c.checked&&(zones.find(z=>z.id===c.dataset.pz)||{}).ph&&(zones.find(z=>z.id===c.dataset.pz)||{}).ph!==p.id).length;
@@ -4156,7 +4157,7 @@ function phaseEdit(pid){const p=phases.find(x=>x.id===pid);if(!p||role!=='admin'
   p.name=nm;p.color=$('p_cl').value||p.color;
   chk.forEach(c=>{const z=zones.find(x=>x.id===c.dataset.pz);if(!z)return;if(c.checked&&z.ph!==p.id){z.ph=p.id;persistZone(z)}else if(!c.checked&&z.ph===p.id){z.ph='';persistZone(z)}});
   persistPhase(p);rebuildZmap();log.unshift({t:TS(),who:WH(),unit:'—',txt:`تعديل المرحلة ${nm}`});paint();phaseEdit(pid)};
- $('p_del').onclick=()=>{if(!confirm(`ستُحذف المرحلة «${p.name}» وتصبح زوناتها بلا مرحلة (الزونات والوحدات نفسها لا تُحذف). هل تريد المتابعة؟`))return;zones.forEach(z=>{if(z.ph===p.id){z.ph='';persistZone(z)}});phases.splice(phases.indexOf(p),1);if(FB.ok&&FB.staff&&role==='admin')FB.M.deleteDoc(FB.M.doc(FB.db,'zones',p.id)).catch(fbErr);rebuildZmap();log.unshift({t:TS(),who:WH(),unit:'—',txt:`حذف المرحلة ${p.name}`});paint();phasesUI()}}
+ if($('p_del'))$('p_del').onclick=()=>{if(!confirm(`ستُحذف المرحلة «${p.name}» وتصبح زوناتها بلا مرحلة (الزونات والوحدات نفسها لا تُحذف). هل تريد المتابعة؟`))return;zones.forEach(z=>{if(z.ph===p.id){z.ph='';persistZone(z)}});phases.splice(phases.indexOf(p),1);if(FB.ok&&FB.staff&&role==='admin')FB.M.deleteDoc(FB.M.doc(FB.db,'zones',p.id)).catch(fbErr);rebuildZmap();log.unshift({t:TS(),who:WH(),unit:'—',txt:`حذف المرحلة ${p.name}`});paint();phasesUI()}}
 function zoneAssign(z,ids){const set=new Set(ids);assignZone([...set],z.id);log.unshift({t:TS(),who:WH(),unit:'—',txt:`إسناد ${set.size} وحدة إلى ${z.name}`});paint()}
 function zoneAddUI(z,ids){const all=[...ids],cf=all.filter(i=>ZMAP[i]&&ZMAP[i]!==z.id),fr=all.filter(i=>!(ZMAP[i]&&ZMAP[i]!==z.id));
  if(!cf.length){zoneAssign(z,all);zoneEdit(z.id);return}
@@ -4167,20 +4168,20 @@ function zoneAddUI(z,ids){const all=[...ids],cf=all.filter(i=>ZMAP[i]&&ZMAP[i]!=
  $('q_mv').onclick=()=>{zoneAssign(z,all);log.unshift({t:TS(),who:WH(),unit:'—',txt:`نقل ${cf.length} وحدة إلى الزون ${z.name} بعد التنبيه`});zoneEdit(z.id)};
  if($('q_sk'))$('q_sk').onclick=()=>{zoneAssign(z,fr);zoneEdit(z.id)};
  $('q_no').onclick=()=>zoneEdit(z.id)}
-function zoneEdit(zid){const z=zones.find(x=>x.id===zid);if(!z||role!=='admin')return;const n=setOf(z).size;
+function zoneEdit(zid){const z=zones.find(x=>x.id===zid);if(!z||!canMg())return;const n=setOf(z).size;
  open_(`<h2>${esc(z.name)}</h2>`+inp('z_nm','اسم الزون',z.name)+`<label class="f">المرحلة<select id="z_ph"><option value="">بدون مرحلة</option>${phasesSorted().map(p=>`<option value="${p.id}" ${p.id===z.ph?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><button class="x pri" id="z_sv">حفظ الاسم والمرحلة</button>`+R('عدد الوحدات',n)+`<div class="sec">النطاقات الحالية</div>`
   +(z.items.length?`<div class="chips2">${z.items.map((it,i)=>`<span class="ch2">${it[0]===it[1]?it[0]:it[0]+'–'+it[1]}<button data-rm="${i}" title="إزالة">×</button></span>`).join('')}</div>`:'<div class="note">لم تُحدد وحدات بعد.</div>')
   +`<div class="sec">إضافة نطاق (من ... إلى)</div><div style="display:flex;gap:8px">${inp('r_a','من (مثال: 12 أو 12A)','','text')}${inp('r_b','إلى (مثال: 40 أو 12F)','','text')}</div><button class="x" id="r_add">إضافة النطاق</button>`
   +`<div class="sec">إضافة وحدات منفردة أو متفرقة</div>`+inp('r_s','أرقام أو أرقام وحروف مفصولة بفاصلة، ويمكن خلط النطاقات (مثال: 12, 57A, 300-310, B1-B9)','')+`<button class="x" id="s_add">إضافة الوحدات</button><div id="re" class="note" style="display:none;color:var(--build)"></div>`
-  +`<button class="x dan" id="z_del">حذف الزون</button><button class="x" id="pb">رجوع</button>`);
+  +`${role==='admin'?'<button class="x dan" id="z_del">حذف الزون</button>':''}<button class="x" id="pb">رجوع</button>`);
  const er=m=>{$('re').textContent=m;$('re').style.display='block'};$('pb').onclick=zonesUI;
  $('z_sv').onclick=()=>{const nm=$('z_nm').value.trim();if(!nm)return er('اكتب اسماً للزون');z.name=nm;z.ph=$('z_ph').value;persistZone(z);rebuildZmap();log.unshift({t:TS(),who:WH(),unit:'—',txt:`تعديل الزون ${nm}`});paint();zoneEdit(zid)};
  document.querySelectorAll('#card button[data-rm]').forEach(b=>b.onclick=()=>{const it=z.items[+b.dataset.rm];z.items.splice(+b.dataset.rm,1);rebuildZmap();persistZone(z);log.unshift({t:TS(),who:WH(),unit:'—',txt:`إزالة ${it[0]===it[1]?it[0]:it[0]+'–'+it[1]} من ${z.name}`});paint();zoneEdit(zid)});
  $('r_add').onclick=()=>{const a=$('r_a').value.trim().toUpperCase(),b=$('r_b').value.trim().toUpperCase();if(!idOk(a)||!idOk(b))return er('أدخل بداية ونهاية صحيحتين: أرقام أو أرقام مع حروف (مثل 12 أو 12A أو A5)');const g=idRange(a,b);if(g===null)return er('نطاق غير صحيح: يجب أن تتشابه البداية والنهاية في البادئة/اللاحقة (مثل A1–A20 أو 12A–12F أو 5–40) وأن تكون البداية ≤ النهاية');const r={ids:new Set(g)};if(!r.ids.size)return er('لا توجد وحدات موجودة ضمن هذا النطاق');zoneAddUI(z,r.ids)};
  $('s_add').onclick=()=>{const r=parseSpec($('r_s').value);if(r.bad.length)return er('قيم غير صحيحة أو وحدات غير موجودة: '+r.bad.join('، '));if(!r.ids.size)return er('اكتب رقم وحدة واحداً على الأقل');zoneAddUI(z,r.ids)};
- $('z_del').onclick=()=>{if(!confirm(`سيُحذف الزون «${z.name}» وتصبح وحداته بلا زون (الوحدات نفسها لا تُحذف). هل تريد المتابعة؟`))return;zones.splice(zones.indexOf(z),1);unpersistZone(z.id);rebuildZmap();log.unshift({t:TS(),who:WH(),unit:'—',txt:`حذف الزون ${z.name}`});paint();zonesUI()}}
+ if($('z_del'))$('z_del').onclick=()=>{if(!confirm(`سيُحذف الزون «${z.name}» وتصبح وحداته بلا زون (الوحدات نفسها لا تُحذف). هل تريد المتابعة؟`))return;zones.splice(zones.indexOf(z),1);unpersistZone(z.id);rebuildZmap();log.unshift({t:TS(),who:WH(),unit:'—',txt:`حذف الزون ${z.name}`});paint();zonesUI()}}
 /* إضافة وحدة */
-function unitAdd(){if(role!=='admin')return;
+function unitAdd(){if(!canMg())return;
  open_(`<h2>إضافة وحدة جديدة</h2><div class="note">الوحدة السكنية المضافة يدوياً لا تظهر على مخطط الموقع، وتظهر في قسم الوحدات والمراحل وفي التقارير.</div>`+inp('n_id','رقم الوحدة السكنية (أرقام، أو أرقام وحروف مثل 12A)','','text')+inp('n_ar','المساحة (م²)','','number')+inp('n_pr','السعر (د.ع)','','number')+inp('n_dn','نسبة الإنجاز (%)',0,'number')
   +`<label class="f">الحالة<select id="n_st"><option value="build">${ST.build.t}</option><option value="avail">${ST.avail.t}</option></select></label>`+`<label class="f">الزون${zoneSel('n_zn','')}</label>`
   +`<div id="re" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="n_ok">إضافة الوحدة السكنية</button><button class="x" id="cl">إلغاء</button>`);
@@ -4232,8 +4233,8 @@ const zOrd={build:0,avail:1,sold:2};
 function zCell(u){const s=ST[u.status],pn=pendingOf(u.id),dn=u.done||0,p=partnerOf(u),zz=zoneOf(u),ph=phaseOf(u);
  return `<button type="button" class="zc st-${u.status}${pn?' pn':''}${u.nogeo?' ng':''}${zsel.has(u.id)?' on2':''}" data-id="${u.id}" title="وحدة ${u.id} — ${s.t} — إنجاز ${dn}%${ph?' — '+esc(ph.name):''}${zz?' / '+esc(zz.name):''}${u.nogeo?' — غير مرسومة على المخطط':''}"><b>${u.id}</b><small>${dn}%</small><i class="pr" style="width:${dn}%"></i>${p&&role!=='partner'?`<em style="background:${p.color}"></em>`:''}</button>`}
 let zfsig='';
-function renderZ(){if(zview!=='z')return;const B=$('zbody');if(!B)return;const adm=role==='admin';
- ['zadd','zzn','zmg','zsm'].forEach(i=>$(i).style.display=adm?'':'none');
+function renderZ(){if(zview!=='z')return;const B=$('zbody');if(!B)return;const adm=role==='admin',mg=canMg();
+ ['zadd','zzn','zmg'].forEach(i=>$(i).style.display=mg?'':'none');$('zsm').style.display=adm?'':'none';
  const sg=role+phasesSorted().map(p=>p.id+p.name).join('|');if(sg!==zfsig){zfsig=sg;$('zfs').innerHTML=`<option value="all">كل المراحل</option><option value="none">بدون مرحلة</option>`+phasesSorted().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');}
  if(zfl!=='all'&&zfl!=='none'&&!phases.some(p=>p.id===zfl))zfl='all';$('zfs').value=zfl;
  zsel.forEach(i=>{if(!P[i])zsel.delete(i)});$('zsm').classList.toggle('on',zselMode);
@@ -4244,13 +4245,13 @@ function renderZ(){if(zview!=='z')return;const B=$('zbody');if(!B)return;const a
  $('zsum').innerHTML=`<span>يعرض <b>${vis.length}</b> من <b>${all.length}</b> وحدة</span><span class="lg3"><i style="background:var(--build)"></i>${ST.build.t}</span><span class="lg3"><i style="background:var(--avail)"></i>${ST.avail.t}</span><span class="lg3"><i style="background:var(--sold)"></i>${ST.sold.t}</span><span class="lg3"><i class="dsh"></i>غير مرسومة على المخطط${ng?` (${ng})`:''}</span><span class="lg3"><i class="ylw"></i>طلب بيع معلّق</span>`;
  const n=zsel.size;$('zbar').style.display=adm&&n?'flex':'none';if(adm&&n)$('zbar').innerHTML=`<b>المحدد: ${n}</b><button class="zsm pri" data-a="bulk">تعديل جماعي</button><button class="zsm dn" data-a="bdel">حذف المحدد</button><button class="zsm" data-a="clr">إلغاء التحديد</button>`;
  let h='';
- if(adm&&!phases.length&&!zActive())h+=`<div class="zhint">لم تُنشأ مراحل بعد. أنشئ مرحلة وضمّ إليها الزونات (يمكنك تقسيم الوحدات تلقائياً إلى زونات أولاً). <button class="zsm pri" data-a="auto">إدارة المراحل</button></div>`;
+ if(mg&&!phases.length&&!zActive())h+=`<div class="zhint">لم تُنشأ مراحل بعد. أنشئ مرحلة وضمّ إليها الزونات (يمكنك تقسيم الوحدات تلقائياً إلى زونات أولاً). <button class="zsm pri" data-a="auto">إدارة المراحل</button></div>`;
  const grp=(id,z,us)=>{const col=z?z.color:'#94a3b8',nm=z?z.name:'بدون مرحلة',zc=z?zones.filter(x=>x.ph===id).length:0,tot=Object.values(P).filter(u=>(PHMAP[u.id]||'')===id).length,av=us.length?Math.round(us.reduce((s,u)=>s+(u.done||0),0)/us.length):0,c=zcol[id||'_'];
   const sa=adm&&us.length?`<button class="zsm" data-a="sel" data-z="${id}">${us.every(u=>zsel.has(u.id))?'إلغاء تحديد الكل':'تحديد الكل'}</button>`:'';
-  return `<section class="zg" style="--zc:${col}"><header class="zh" data-a="tog" data-z="${id}"><span class="zar">${c?'◂':'▾'}</span><b>${esc(nm)}</b><span class="zn">${us.length}${us.length!==tot?' من '+tot:''} وحدة${z?' · '+zc+' زون':''}</span><span class="zs"><i style="background:var(--build)"></i>${cnt(us,'build')}<i style="background:var(--avail)"></i>${cnt(us,'avail')}<i style="background:var(--sold)"></i>${cnt(us,'sold')}</span><span class="zav">متوسط الإنجاز ${av}%</span><span class="zsp"></span>${sa}${adm&&z?`<button class="zsm" data-a="pe" data-z="${id}">تعديل المرحلة</button>`:''}</header>${c?'':`<div class="zgrid">${srt(us).map(u=>zCell(u)).join('')}</div>`}</section>`};
- if(zgrp){const full=!zActive();phasesSorted().forEach(z=>{const us=by[z.id]||[];if(us.length||(adm&&full))h+=grp(z.id,z,us)});if((by['']||[]).length)h+=grp('',null,by[''])}
+  return `<section class="zg" style="--zc:${col}"><header class="zh" data-a="tog" data-z="${id}"><span class="zar">${c?'◂':'▾'}</span><b>${esc(nm)}</b><span class="zn">${us.length}${us.length!==tot?' من '+tot:''} وحدة${z?' · '+zc+' زون':''}</span><span class="zs"><i style="background:var(--build)"></i>${cnt(us,'build')}<i style="background:var(--avail)"></i>${cnt(us,'avail')}<i style="background:var(--sold)"></i>${cnt(us,'sold')}</span><span class="zav">متوسط الإنجاز ${av}%</span><span class="zsp"></span>${sa}${mg&&z?`<button class="zsm" data-a="pe" data-z="${id}">تعديل المرحلة</button>`:''}</header>${c?'':`<div class="zgrid">${srt(us).map(u=>zCell(u)).join('')}</div>`}</section>`};
+ if(zgrp){const full=!zActive();phasesSorted().forEach(z=>{const us=by[z.id]||[];if(us.length||(mg&&full))h+=grp(z.id,z,us)});if((by['']||[]).length)h+=grp('',null,by[''])}
  else h+=`<section class="zg" style="--zc:#64748b"><div class="zgrid">${srt(vis).map(u=>zCell(u)).join('')}</div></section>`;
- if(!vis.length&&!(adm&&!phases.length&&!zActive()))h+=`<div class="zhint">لا توجد وحدات مطابقة للفلاتر الحالية.</div>`;
+ if(!vis.length&&!(mg&&!phases.length&&!zActive()))h+=`<div class="zhint">لا توجد وحدات مطابقة للفلاتر الحالية.</div>`;
  B.innerHTML=h}
 function initZ(){
  const tb=document.createElement('div');tb.id='vtabs';tb.innerHTML=`<button type="button" id="tb_z" class="on">${ic('grid')}الوحدات والمراحل</button><button type="button" id="tb_map">${ic('focus')}المخطط التفاعلي</button>`;
