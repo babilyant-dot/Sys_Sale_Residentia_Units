@@ -3858,8 +3858,11 @@ function authMsg(e){const c=e&&e.code||'';return c==='auth/invalid-credential'||
 const setCN=()=>{connUpd()};
 function connUpd(){const e=$('cn'),w=$('who'),live=!!FB.ok&&navigator.onLine!==false&&!FB.err,own=!FB.aud&&FB.ok&&(role==='admin'||role==='sales');
  w.classList.toggle('lv',own&&live);w.classList.toggle('dc',own&&!live);
- if(own){e.style.display=live?'none':'';e.textContent='● غير متصل';e.style.color='#94a3b8'}
- else{e.style.display='';e.textContent=FB.ok?(live?'● متصل بقاعدة البيانات':'● غير متصل'):'● وضع تجريبي (بدون حفظ)';e.style.color=FB.ok?(live?'#16a34a':'#94a3b8'):'#d97706'}}
+ const sy=FB.lastData?' · آخر تحديث '+new Date(FB.lastData).toLocaleTimeString('en-GB'):'';
+ if(own&&role==='sales'){e.style.display=live?'none':'';e.textContent='● غير متصل';e.style.color='#94a3b8'}
+ else{e.style.display='';e.title='اضغط لإعادة تحميل البيانات من الخادم';e.style.cursor=FB.ok?'pointer':'';e.textContent=FB.ok?(live?(FB.cache?'● بيانات محفوظة مؤقتاً — اضغط للتحديث':'● متصل'+sy+' — اضغط للتحديث'):'● غير متصل'):'● وضع تجريبي (بدون حفظ)';e.style.color=FB.ok?(live?(FB.cache?'#d97706':'#16a34a'):'#94a3b8'):'#d97706'}}
+function forceRefresh(){if(!FB.ok||!FB.profile)return;const ur=FB.profile.role==='auditor'?'admin':FB.profile.role;try{stopStaff();if(ur==='partner')startPartner(FB.profile);else startStaff({...FB.profile,role:ur});toast('جارٍ تحديث البيانات من الخادم...')}catch(e){fbErr(e)}}
+$('cn').onclick=forceRefresh;setInterval(()=>{if(FB.ok&&FB.lastData)connUpd()},20000);
 window.addEventListener('online',()=>{FB.err=false;connUpd()});window.addEventListener('offline',connUpd);
 log.unshift=function(...a){const r=Array.prototype.unshift.apply(this,a);a.forEach(persistLog);return r};
 function persistLog(e){if(!FB.ok||e.who==='النظام')return;if(FB.aud){try{FB.M.addDoc(FB.M.collection(FB.db,'audlog'),{t:e.t,who:e.who,unit:String(e.unit),txt:e.txt,uid:FB.uid,ts:FB.M.serverTimestamp()}).catch(fbErr)}catch(x){}return}const ptn=!FB.staff&&FB.profile&&FB.profile.role==='partner';if(!FB.staff&&!(ptn&&(e.txt==='تسجيل دخول'||e.txt==='تسجيل خروج')))return;try{const d={t:e.t,who:e.who,unit:String(e.unit),txt:e.txt,uid:FB.uid,un:(FB.profile&&FB.profile.username)||'',rl:(FB.profile&&FB.profile.role)||'',ts:FB.M.serverTimestamp()};if(e.txt==='تسجيل دخول')d.ua=String(navigator.userAgent||'').slice(0,160);FB.M.addDoc(FB.M.collection(FB.db,'log'),d).catch(fbErr)}catch(x){}}
@@ -3867,7 +3870,7 @@ function persistSettings(){if(FB.ok&&FB.staff&&role==='admin')FB.M.setDoc(FB.M.d
 async function bootFB(){
  try{
   const M=window.__FBM||Object.assign({},...await Promise.race([Promise.all(['app','auth','firestore'].map(n=>import(FBU(n)))),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),9000))]));
-  FB.M=M;FB.app=M.initializeApp(FBCFG);FB.auth=M.getAuth(FB.app);
+  FB.M=M;try{const _o=M.onSnapshot;M.onSnapshot=(ref,a,...r)=>typeof a==='function'?_o(ref,sn=>{FB.lastData=Date.now();FB.cache=!!(sn&&sn.metadata&&sn.metadata.fromCache&&navigator.onLine===false);try{connUpd()}catch(e){}return a(sn)},...r):_o(ref,a,...r)}catch(e){}FB.app=M.initializeApp(FBCFG);FB.auth=M.getAuth(FB.app);
   try{FB.db=M.initializeFirestore(FB.app,{localCache:M.persistentLocalCache({tabManager:M.persistentMultipleTabManager()})})}catch(e){FB.db=M.getFirestore(FB.app)}
   FB.ok=true;setCN();startPublic();M.onAuthStateChanged(FB.auth,onAuth)
  }catch(e){console.error(e);FB.ok=false;FB.failed=true;setCN();gateHide();toast('وضع تجريبي: تعذّر الاتصال بقاعدة البيانات، ولن تُحفظ التعديلات');openLoginLocal()}}
