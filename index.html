@@ -848,6 +848,7 @@ html body .zhint{padding:6px 10px!important;margin:0 0 6px!important;font-size:1
  html body header.brand .bt h1{font-size:15px!important}
 }
 @media print{#prt{padding-bottom:26mm!important}#prt>.rkpf{position:fixed!important;bottom:0;left:0;right:0;margin:0!important;padding:6px 3mm 0!important;background:#fff!important;border-top:2.5px solid #d4af37!important;z-index:9}}
+body.plainadm #imp,body.plainadm #bkp,body.plainadm #fbk,body.plainadm #rst,body.plainadm #aud,body.plainadm #mon,body.plainadm #stf,body.plainadm #prc{display:none!important}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet"></head><body>
 <div id="splash"></div>
 <script>
@@ -4047,7 +4048,7 @@ function openLoginFB(){
   try{let em=un.includes('@')?un:uEmail(un);try{const s=await FB.M.getDoc(FB.M.doc(FB.db,'authmap',un));if(s.exists())em=s.data().email}catch(e){}
    await FB.M.signInWithEmailAndPassword(FB.auth,em,$('fp').value)}catch(e){FB.explicit=false;er(authMsg(e))}};
  $('fgo').onclick=go;$('fp').onkeydown=e=>{if(e.key==='Enter')go()}}
-async function mkAccount(role_,name,un,pw,extra){
+async function mkAccount(role_,name,un,pw,extra){if(FB.ok&&!FB.aud)throw{code:'x',message:'هذه العملية غير متاحة لحسابك'};
  const M=FB.M;if(!userOk(un))throw{code:'x',message:'اسم المستخدم من 3 إلى 24 حرفاً: أحرف إنجليزية صغيرة وأرقام و . _ -'};
  const ex=await M.getDoc(M.doc(FB.db,'authmap',un)).catch(()=>null);if(ex&&ex.exists())throw{code:'auth/email-already-in-use'};
  const em=uEmail(un),app2=(M.getApps().find(a=>a.name==='sec'))||M.initializeApp(FBCFG,'sec'),a2=M.getAuth(app2),cred=await M.createUserWithEmailAndPassword(a2,em,pw);await M.signOut(a2);
@@ -4056,7 +4057,7 @@ async function rotAccount(u,pw){
  const M=FB.M,em=u.username+'.'+Date.now().toString(36)+'@'+UDOM,app2=(M.getApps().find(a=>a.name==='sec'))||M.initializeApp(FBCFG,'sec'),a2=M.getAuth(app2),cred=await M.createUserWithEmailAndPassword(a2,em,pw);await M.signOut(a2);
  const d={name:u.name,username:u.username,email:em,role:u.role,active:u.active!==false};if(u.role==='sales'){d.phone=u.phone||'';d.idn=u.idn||'';d.address=u.address||''}if(u.partnerId)d.partnerId=u.partnerId;if(u.role==='partner')d.seeBuyers=!!u.seeBuyers;
  await M.setDoc(M.doc(FB.db,'users',cred.user.uid),d);await M.setDoc(M.doc(FB.db,'users',u.uid),{active:false},{merge:true});await M.setDoc(M.doc(FB.db,'authmap',u.username),{email:em})}
-function pwSet(u,back){
+function pwSet(u,back){if(FB.ok&&!FB.aud)return;
  if(role!=='admin')return;
  open_(`<h2>تغيير كلمة مرور ${esc(u.name)}</h2>`+inp('pw1','كلمة المرور الجديدة (6 أحرف على الأقل)','','password')+inp('pw2','تأكيد كلمة المرور','','password')+`<div id="pe" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="pok">حفظ</button><button class="x" id="pbk">رجوع</button>`);
  $('pbk').onclick=back;
@@ -4176,7 +4177,7 @@ function toolsSync(){const g=document.querySelector('.g-tools');if(g)tsecSync(g)
 const CAPS=[['sell','تسجيل البيع مباشرة'],['price','تعديل السعر والمساحة'],['zones','إدارة المراحل والزونات والوحدات']];
 const UBTN={admin:[['rq','الإشعارات'],['dsh','لوحة المؤشرات'],['rep','التقرير الشامل'],['lgb','سجل التغييرات'],['ptn','الشركاء']],sales:[['rep','التقرير الشامل'],['prc','التسعير الجماعي']],partner:[['mys','وحداتي']]};
 function applyPerms(){const pp=(!FB.aud&&FB.profile&&FB.profile.perms)||{};perm={sell:pp.sell!==false,price:pp.price!==false,zones:pp.zones!==false};try{updRole()}catch(e){}}
-function applyHide(){if(role==='admin'&&FB.ok&&!FB.aud){['imp','bkp','fbk','rst','aud','mon','stf','prc'].forEach(i=>{const e=$(i);if(e)e.style.display='none'});try{toolsSync()}catch(e){}}if(FB.aud||!FB.profile||!FB.profile.perms)return;const pp=FB.profile.perms;Object.keys(pp).forEach(k=>{if(k.slice(0,2)==='b_'&&pp[k]===false){const e=$(k.slice(2));if(e)e.style.display='none'}});try{toolsSync()}catch(e){}}
+function applyHide(){document.body.classList.toggle('plainadm',role==='admin'&&FB.ok&&!FB.aud);if(role==='admin'&&FB.ok&&!FB.aud){['imp','bkp','fbk','rst','aud','mon','stf','prc'].forEach(i=>{const e=$(i);if(e)e.style.display='none'});try{toolsSync()}catch(e){}}if(FB.aud||!FB.profile||!FB.profile.perms)return;const pp=FB.profile.perms;Object.keys(pp).forEach(k=>{if(k.slice(0,2)==='b_'&&pp[k]===false){const e=$(k.slice(2));if(e)e.style.display='none'}});try{toolsSync()}catch(e){}}
 {const _u=updRole;updRole=function(){const r=_u.apply(this,arguments);applyHide();return r}}
 function compactUI(){
  const top=document.querySelector('.top'),g=document.querySelector('.g-tools');if(!top||!g||g.dataset.cp)return;g.dataset.cp=1;
