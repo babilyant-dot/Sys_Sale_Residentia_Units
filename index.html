@@ -3514,7 +3514,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 ALI.done=['نسبة الإنجاز','الإنجاز','done','progress'];FN.done='نسبة الإنجاز';
 for(let i=4;i<10;i++){ALI['p'+(i+1)]=['دفعة '+OR[i],'الدفعة ال'+OR[i],'p'+(i+1)];FN['p'+(i+1)]='دفعة '+OR[i]}
 const staff=[];let cur='';
-const WH=()=>role==='sales'?ME:role==='partner'?((FB.profile&&FB.profile.name)||'شريك')+' (شريك)':(role==='admin'&&FB.aud)?'مشرف النظام':RL[role];
+const WH=()=>role==='sales'?(ME||(FB.profile&&FB.profile.name)||RL.sales):role==='partner'?((FB.profile&&FB.profile.name)||'شريك')+' (شريك)':(role==='admin'&&FB.aud)?'مشرف النظام':(role==='admin'&&FB.ok&&FB.profile&&FB.profile.name)?FB.profile.name:RL[role];
 const TS=()=>{const d=new Date();return d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
 function updRole(e){
  const r=$('role').value;
@@ -3544,7 +3544,7 @@ function openLoginLocal(){
   if(!ok){fails++;if(fails>=5){lockT=Date.now()+30000;fails=0}return er('كلمة المرور غير صحيحة')}
   fails=0;close();enter(v==='admin'?'admin':'sales',v==='admin'?'':s.name)};
  $('ld').onclick=go;$('lp').onkeydown=e=>{if(e.key==='Enter')go()}}
-$('lo').onclick=async()=>{if(role!=='view'){if(FB.ok){try{log.unshift({t:TS(),who:WH(),unit:'—',txt:'تسجيل خروج'});await new Promise(r=>setTimeout(r,350));await FB.M.signOut(FB.auth)}catch(e){fbErr(e)}return}log.unshift({t:TS(),who:WH(),unit:'—',txt:'تسجيل خروج'});$('role').value='view';updRole()}openLogin()};
+$('lo').onclick=async()=>{if(role!=='view'){if(FB.ok){try{log.unshift({t:TS(),who:WH(),unit:'—',txt:'تسجيل خروج'});clearInterval(presT);try{await presW(false,true)}catch(x){}await new Promise(r=>setTimeout(r,350));await FB.M.signOut(FB.auth)}catch(e){fbErr(e)}return}log.unshift({t:TS(),who:WH(),unit:'—',txt:'تسجيل خروج'});$('role').value='view';updRole()}openLogin()};
 function stfLocal(){
  if(role!=='admin'){open_(`<h2>المستخدمون</h2><div class="note">إدارة المستخدمين وكلمات المرور متاحة للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close;return}
  const full=staff.length>=3;
@@ -3576,7 +3576,7 @@ const seenOf=r=>FB.aud?!!r.seenA:!!r.seen,nInfo=()=>reqs.filter(r=>r.status==='i
 let ntfL=[],ntfFirst=false;
 const ntfOK=x=>{if(!x||x.uid===FB.uid)return false;const t=x.txt||'';if(t==='تسجيل دخول'||t==='تسجيل خروج')return false;if(FB.aud)return true;if(role!=='admin')return false;return /حجز/.test(t)||(/بيع|مباع/.test(t)&&x.rl!=='sales')};
 const ntfKey=()=>'ntfSeen_'+(FB.uid||'x'),ntfSeen=()=>{try{return +localStorage.getItem(ntfKey())||0}catch(e){return 0}};
-const ntfInit=()=>{try{if(!localStorage.getItem(ntfKey()))localStorage.setItem(ntfKey(),String(Date.now()))}catch(e){}};
+const ntfInit=mx=>{try{if(!localStorage.getItem(ntfKey()))localStorage.setItem(ntfKey(),String(mx||Date.now()))}catch(e){}};
 const ntfUnread=()=>{const t=ntfSeen();return ntfL.filter(x=>x.k>t).length};
 function updBadge0(){const n=reqs.filter(r=>r.status==='pending').length,ni=nInfo()+ntfUnread();$('rq').innerHTML=bi('bell','الإشعارات')+(n+ni?` <b class="bdg">${n+ni}</b>`:'');
  const pl=$('pleg');pl.style.display=n&&isStf()?'block':'none';pl.style.cursor=role==='admin'?'pointer':'default';
@@ -3594,10 +3594,10 @@ function rqUI(){
  if(role!=='admin'){open_(`<h2>طلبات البيع</h2><div class="note">طلبات البيع متاحة للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close;return}
  const pn=reqs.filter(r=>r.status==='pending').reverse(),inf=reqs.filter(r=>r.status==='info').reverse(),ni=inf.filter(r=>!seenOf(r)),oi=inf.filter(r=>seenOf(r)).slice(0,10),dn=reqs.filter(r=>r.status==='approved'||r.status==='rejected').slice(-10).reverse();
  const card=r=>`<div class="r" style="align-items:center"><span><b>الوحدة السكنية ${r.unit}</b> — ${esc(r.buyer.name)}${r.status==='approved'?' ✔ موافق عليه':r.status==='rejected'?' ✖ مرفوض':r.status==='info'&&r.kind==='price'?' — <b>تعديل سعر</b>':r.status==='info'?' — <b>بيع</b>':''}${r.status==='info'&&r.price?` — ${fm(r.price)}`:''}<br><small style="color:var(--mut)">${esc(r.by)} · ${dtf(r.at)}</small></span><button class="s" data-r="${r.rid}">${r.status==='pending'?'مراجعة':'تفاصيل'}</button></div>`;
- const sn=ntfSeen(),nrow=x=>`<div class="r" style="align-items:flex-start;${x.k>sn?'background:rgba(37,99,235,.10);border-radius:8px;padding:4px 6px':''}"><span><b>${esc(x.who||'')}</b>${x.unit&&x.unit!=='—'?' — الوحدة '+esc(x.unit):''}<br><small style="color:var(--mut)">${esc(x.txt||'')}</small></span><small style="color:var(--mut);white-space:nowrap"><bdi>${esc(x.t||'')}</bdi></small></div>`,nu=ntfL.filter(x=>x.k>sn).length,
+ const sn=ntfSeen(),nrow=x=>`<div class="r" style="align-items:flex-start;${x.k>sn?'background:rgba(37,99,235,.10);border-radius:8px;padding:4px 6px':''}"><span><b>${esc(x.who||'')}</b>${x.rl?` <small style="color:var(--mut)">(${rlName(x.rl)})</small>`:''}${x.unit&&x.unit!=='—'?' — الوحدة '+esc(x.unit):''}<br><small style="color:var(--mut)">${esc(x.txt||'')}</small></span><small style="color:var(--mut);white-space:nowrap"><bdi>${esc(x.t||'')}</bdi></small></div>`,nu=ntfL.filter(x=>x.k>sn).length,
  opsH=`<div class="sec">${FB.aud?'كل التغييرات والعمليات في النظام':'عمليات البيع والحجز'} (${nu} جديد)</div>`+(ntfL.length?ntfL.slice(0,40).map(nrow).join('')+(nu?`<button class="x" id="nrd">تم الاطلاع على الكل</button>`:''):'<div class="note">لا توجد عمليات بعد.</div>');
  open_(`<h2>الإشعارات</h2>`+(FB.aud?opsH:'')+`<div class="sec">إشعارات بيع جديدة — للعلم فقط (${ni.length})</div>`+(ni.length?ni.map(card).join(''):'<div class="note">لا توجد إشعارات جديدة.</div>')+(oi.length?`<div class="sec">إشعارات سابقة</div>`+oi.map(card).join(''):'')+(pn.length?`<div class="sec">بانتظار الموافقة (${pn.length})</div>`+pn.map(card).join(''):'')+(dn.length?`<div class="sec">آخر القرارات</div>`+dn.map(card).join(''):'')+(FB.aud?'':opsH)+`<button class="x" id="cl">إغلاق</button>`);
- if($('nrd'))$('nrd').onclick=()=>{try{localStorage.setItem(ntfKey(),String(Date.now()))}catch(e){}updBadge();rqUI()};
+ if($('nrd'))$('nrd').onclick=()=>{try{localStorage.setItem(ntfKey(),String(Math.max(Date.now(),...ntfL.map(x=>x.k))))}catch(e){}updBadge();rqUI()};
  $('cl').onclick=close;document.querySelectorAll('#card button[data-r]').forEach(b=>b.onclick=()=>reqView(b.dataset.r))}
 function reqView(rid){
  const r=reqs.find(x=>x.rid===rid);if(!r||role!=='admin')return;
@@ -3886,7 +3886,7 @@ async function onAuth(user){
   if(bad){await FB.M.signOut(FB.auth);toast(bad);gateErr(bad);return}
   const ur=p.role==='auditor'?'admin':p.role;FB.aud=p.role==='auditor';FB.readonly=p.role==='admin'&&p.readonly===true;FB.uid=user.uid;FB.user=user;FB.profile=p;applyPerms();FB.staff=ur!=='partner';staff.length=0;if(ur==='sales')staff.push({name:p.name,email:p.email,uid:user.uid});
   if(p.role==='auditor'&&user.email&&String(p.email||'').toLowerCase()!==user.email.toLowerCase()){try{await FB.M.setDoc(FB.M.doc(FB.db,'users',user.uid),{email:user.email,pendingEmail:''},{merge:true});if(p.username)await FB.M.setDoc(FB.M.doc(FB.db,'authmap',p.username),{email:user.email});p.email=user.email;p.pendingEmail=''}catch(x){}}
-  try{localStorage.setItem('rkSess','1')}catch(e){}close();gateHide();gateErr('');$('gp').value='';enter(ur,ur==='sales'?p.name:'',!FB.explicit);FB.explicit=false;(ur==='partner'?startPartner(p):startStaff({...p,role:ur}));if(FB.readonly)toast('حسابك بوضع القراءة فقط');queueSync()
+  try{localStorage.setItem('rkSess','1')}catch(e){}close();gateHide();gateErr('');$('gp').value='';enter(ur,ur==='sales'?p.name:'',!FB.explicit);FB.explicit=false;(ur==='partner'?startPartner(p):startStaff({...p,role:ur}));presStart();if(FB.readonly)toast('حسابك بوضع القراءة فقط');queueSync()
  }catch(e){fbErr(e);if(!FB.uid){gateErr('تعذّرت قراءة بيانات الحساب ('+(e&&e.code||e&&e.message||'خطأ')+'). تأكد من نشر قواعد Firestore.');try{await FB.M.signOut(FB.auth)}catch(x){}}}}
 function stopStaff(){unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[];reqFirst=false;ntfFirst=false;ntfL=[];Object.values(P).forEach(u=>{u.buyer=null;u.hold=null;if(synced[u.id]){delete synced[u.id].b;delete synced[u.id].h}});reqs.length=0;log.length=0;partners.length=0;PMAP={};zones.length=0;ZMAP={};Object.keys(synced).forEach(k=>{if(k[0]==='r')delete synced[k]});updBadge();schedPaint()}
 function startStaff(p){stopStaff();const M=FB.M,db=FB.db,L=[];
@@ -3899,7 +3899,8 @@ function startStaff(p){stopStaff();const M=FB.M,db=FB.db,L=[];
  if(p.role==='admin'){
   L.push(M.onSnapshot(FB.aud?M.collection(db,'users'):M.query(M.collection(db,'users'),M.where('role','in',['admin','sales','partner'])),s=>{staff.length=0;pusers.length=0;admUsers.length=0;allU.length=0;s.forEach(d=>{const x=d.data();if(FB.aud)allU.push({uid:d.id,...x});if(FB.aud&&x.role==='admin')admUsers.push({uid:d.id,...x});if(x.role==='sales'&&x.active!==false)staff.push({name:x.name,email:x.email,username:x.username||'',uid:d.id,phone:x.phone||'',idn:x.idn||'',address:x.address||''});if(x.role==='partner')pusers.push({uid:d.id,...x})})},fbErr));
   {let la=[],lb=[];const mg=()=>{const a=la.concat(lb).sort((x,y)=>y.k-x.k).slice(0,300);log.length=0;Array.prototype.push.apply(log,a.map(({t,who,unit,txt})=>({t,who,unit,txt})))},mk=(s,dst)=>{const a=[];s.forEach(d=>{const x=d.data();a.push({k:x.ts&&x.ts.toMillis?x.ts.toMillis():Date.now(),t:x.t,who:x.who,unit:x.unit,txt:x.txt,uid:x.uid||'',rl:x.rl||''})});return a};
-   L.push(M.onSnapshot(M.query(M.collection(db,'log'),M.orderBy('ts','desc'),M.limit(200)),s=>{la=mk(s);mg();ntfL=la.filter(ntfOK).sort((a,b)=>b.k-a.k);if(!ntfFirst){ntfFirst=true;ntfInit()}else s.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites){const x=c.doc.data();if(ntfOK({uid:x.uid,rl:x.rl,txt:x.txt}))toast(`${x.who||''}${x.unit&&x.unit!=='—'?' — الوحدة '+x.unit:''}: ${String(x.txt||'').slice(0,110)}`)}});updBadge()},fbErr));
+   L.push(M.onSnapshot(M.query(M.collection(db,'log'),M.orderBy('ts','desc'),M.limit(200)),s=>{la=mk(s);la.forEach(x=>{if(x.txt==='تسجيل دخول'&&x.uid)LG[x.uid]=Math.max(LG[x.uid]||0,x.k)});mg();ntfL=la.filter(ntfOK).sort((a,b)=>b.k-a.k);if(!ntfFirst){ntfFirst=true;ntfInit(la.reduce((m,x)=>Math.max(m,x.k),0))}else s.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites){const x=c.doc.data();if(ntfOK({uid:x.uid,rl:x.rl,txt:x.txt}))toast(`${x.who||''}${x.rl?' ('+rlName(x.rl)+')':''}${x.unit&&x.unit!=='—'?' — الوحدة '+x.unit:''}: ${String(x.txt||'').slice(0,110)}`)}});updBadge()},fbErr));
+   if(FB.aud)L.push(M.onSnapshot(M.collection(db,'presence'),s=>{PRES={};s.forEach(d=>{PRES[d.id]=d.data()});renderPres()},()=>{}));
    if(FB.aud)L.push(M.onSnapshot(M.collection(db,'pwreset'),s=>{const n0=pwr.length;pwr.length=0;s.forEach(d=>pwr.push(d.id));const ms=(FB.aud?allU:staff).filter(u=>u.role!=='auditor'&&pwr.includes(u.username)).length;if(ms&&pwr.length>n0)toast('طلب استعادة كلمة مرور جديد ('+ms+')')},()=>{}));
    if(FB.aud)L.push(M.onSnapshot(M.query(M.collection(db,'audlog'),M.orderBy('ts','desc'),M.limit(200)),s=>{lb=mk(s);mg()},fbErr))}}
  L.push(zonesListen(M,db));
@@ -3907,7 +3908,7 @@ function startStaff(p){stopStaff();const M=FB.M,db=FB.db,L=[];
  unsubs=L}
 function queueSync(){if(!FB.ok){if(window.__dm)return;window.__dm=setTimeout(()=>{window.__dm=0;if(document.body.dataset.rdy)okToast('تم الحفظ (وضع تجريبي: لا يُحفظ بعد إغلاق الصفحة)')},400);return}if(!FB.staff)return;clearTimeout(syncT);syncT=setTimeout(syncAll,350)}
 async function syncAll(force){
- if(!FB.ok||!FB.staff||!firstSnap)return{ok:false,why:'لم يكتمل الاتصال بقاعدة البيانات'};if(FB.hold&&!force)return{ok:false,why:'متوقف بعد فشل سابق'};const M=FB.M,db=FB.db,ops=[];
+ if(!FB.ok||!FB.staff||!firstSnap)return{ok:false,why:'لم يكتمل الاتصال بقاعدة البيانات'};if(FB.hold&&!force){if(!window.__ht||Date.now()-window.__ht>15000){window.__ht=Date.now();toast('تنبيه: الحفظ متوقف بسبب خطأ سابق، ولم يصل التعديل إلى الإدارة. أعد تحميل الصفحة (F5) ثم كرر العملية')}return{ok:false,why:'متوقف بعد فشل سابق'}}const M=FB.M,db=FB.db,ops=[];
  for(const u of Object.values(P)){const s=synced[u.id]||{},p=pubSig(u),b=bSig(u),h=hSig(u),bs=s.b===undefined?'null':s.b,hs=s.h===undefined?'null':s.h;
   if(p!==s.p){ops.push(w=>w.set(M.doc(db,'units',String(u.id)),{status:u.status,price:u.price||0,area:u.area||0,done:u.done||0,pend:!!u.pend,...(role==='admin'?{init:!!u.init}:{})},{merge:true}));}
   if(b!==bs){if(u.buyer)ops.push(w=>w.set(M.doc(db,'buyers',String(u.id)),buyerDoc(u.buyer,u),{merge:true}));else ops.push(w=>w.delete(M.doc(db,'buyers',String(u.id))))}
@@ -3925,6 +3926,16 @@ async function seedDB(){
   await M.setDoc(M.doc(db,'meta','init'),{at:Date.now(),by:FB.uid});toast('تمت تهيئة قاعدة البيانات بنجاح')}catch(e){fbErr(e)}}
 function openLogin(){if(FB.ok){gateState(true);gateShow()}else openLoginLocal()}
 function stfUI(){if(FB.ok&&!FB.aud)return;return FB.ok?usrUI():stfLocal()}
+
+let PRES={},LG={},presT=null;
+function presW(login,off){if(!FB.ok||!FB.uid||!FB.profile)return;const d={name:FB.profile.name||'',role:FB.profile.role||'',seen:off?0:Date.now(),off:!!off};if(login)d.login=Date.now();try{return FB.M.setDoc(FB.M.doc(FB.db,'presence',FB.uid),d,{merge:true}).catch(()=>{})}catch(e){}}
+function presStart(){clearInterval(presT);presW(true);presT=setInterval(()=>presW(false),45000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FB.uid)presW(false)});
+function renderPres(){const el=$('pres_tb');if(!el||!FB.aud)return;const now=Date.now(),RN={admin:'مدير',sales:'موظف مبيعات',partner:'شريك'};
+ const rows=allU.filter(u=>u.role!=='auditor').map(u=>{const p=PRES[u.uid]||{},on=!p.off&&p.seen&&now-p.seen<130000&&u.active!==false,lg=p.login||LG[u.uid]||0,ls=p.seen||0;return{u,on,lg,ls}}).sort((a,b)=>(b.on-a.on)||((b.lg||b.ls)-(a.lg||a.ls)));
+ el.innerHTML=rows.length?rows.map(r=>`<div class="r" style="align-items:center"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:7px;background:${r.on?'#22c55e':r.u.active===false?'#ef4444':'#94a3b8'};${r.on?'box-shadow:0 0 0 4px rgba(34,197,94,.25)':''}"></i><b>${esc(r.u.name)}</b> <small style="color:var(--mut)">(${RN[r.u.role]||''})</small><br><small style="color:${r.on?'#16a34a':'var(--mut)'}">${r.on?'نشط الآن':r.u.active===false?'حساب معطّل':'غير متصل'}${!r.on&&r.ls?' · آخر نشاط '+dtf(new Date(r.ls)):''}</small></span><small style="text-align:left;white-space:nowrap;color:var(--mut)">آخر دخول<br><b style="color:var(--tx)"><bdi>${r.lg?dtf(new Date(r.lg)):'لم يسجّل دخولاً بعد'}</bdi></b></small></div>`).join(''):'<div class="note">لا توجد حسابات.</div>';
+ const n=rows.filter(r=>r.on).length;const h=$('pres_n');if(h)h.textContent=n}
+setInterval(()=>{if($('pres_tb'))renderPres()},30000);
 function usrUI(){if(!FB.aud||role!=='admin')return;
  const us=allU.filter(u=>u.role!=='auditor').sort((a,b)=>['admin','sales','partner'].indexOf(a.role)-['admin','sales','partner'].indexOf(b.role)),RN={admin:'مدير',sales:'مبيعات',partner:'شريك'};
  const on=(u,k)=>!(u.perms&&u.perms[k]===false);
@@ -3936,12 +3947,13 @@ function usrUI(){if(!FB.aud||role!=='admin')return;
  const c1=CAPS.map(([k,t])=>({0:k,1:t,k,ok:u=>u.role==='sales'}));
  const c2=allB.map(([k,t])=>({0:k,1:t,k:'b_'+k,ok:u=>(UBTN[u.role]||[]).some(x=>x[0]===k)}));
  open_(`<h2>${ic('key')} المستخدمون والصلاحيات</h2>`
+  +`<div class="sec">حالة الحسابات — نشط الآن (<span id="pres_n">0</span>)</div><div id="pres_tb"></div>`
   +(us.length?`<div class="sec">الصلاحيات (علامة ✓ = مسموح، بدونها = ممنوع)</div>`+tbl(c1,us.filter(u=>u.role==='sales').map(u=>row(u,c1)).join('')||'<tr><td colspan="9" style="padding:8px;color:var(--mut)">لا يوجد موظفو مبيعات</td></tr>')
    +`<div class="sec">إظهار / حجب الأيقونات والأزرار في واجهة المستخدم</div>`+tbl(c2,us.map(u=>row(u,c2)).join(''))
    :'<div class="note">لا توجد حسابات (الصلاحيات تحتاج الاتصال بقاعدة البيانات).</div>')
   +`<div class="note">تُطبَّق التغييرات فور اختيارها وتصل للمستخدم لحظياً. هذا القسم يظهر لحسابك فقط، ولا يظهر لمدير النظام.</div>`
   +`<button class="x pri" id="u_acc">${ic('key')} إدارة الحسابات وكلمات المرور</button><button class="x" id="cl">إغلاق</button>`);
- $('card').style.maxWidth='min(940px,96vw)';
+ $('card').style.maxWidth='min(940px,96vw)';renderPres();
  document.querySelectorAll('#card style').forEach(e=>e.remove());
  $('cl').onclick=close;$('u_acc').onclick=audUI;
  document.querySelectorAll('#card .pck').forEach(c=>{c.style.cssText='width:22px;height:22px;cursor:pointer;accent-color:#16a34a';c.onchange=async()=>{const uid=c.dataset.u,u=allU.find(x=>x.uid===uid);if(!u)return;const o={...(u.perms||{})};document.querySelectorAll(`#card .pck[data-u="${uid}"]`).forEach(x=>{o[x.dataset.k]=x.checked});
@@ -4162,9 +4174,9 @@ function toggleTools(){}
 function toolsSync(){const g=document.querySelector('.g-tools');if(g)tsecSync(g)}
 
 const CAPS=[['sell','تسجيل البيع مباشرة'],['price','تعديل السعر والمساحة'],['zones','إدارة المراحل والزونات والوحدات']];
-const UBTN={admin:[['rq','الإشعارات'],['dsh','لوحة المؤشرات'],['rep','التقرير الشامل'],['prc','التسعير الجماعي'],['lgb','سجل التغييرات'],['ptn','الشركاء']],sales:[['rep','التقرير الشامل'],['prc','التسعير الجماعي']],partner:[['mys','وحداتي']]};
+const UBTN={admin:[['rq','الإشعارات'],['dsh','لوحة المؤشرات'],['rep','التقرير الشامل'],['lgb','سجل التغييرات'],['ptn','الشركاء']],sales:[['rep','التقرير الشامل'],['prc','التسعير الجماعي']],partner:[['mys','وحداتي']]};
 function applyPerms(){const pp=(!FB.aud&&FB.profile&&FB.profile.perms)||{};perm={sell:pp.sell!==false,price:pp.price!==false,zones:pp.zones!==false};try{updRole()}catch(e){}}
-function applyHide(){if(FB.aud||!FB.profile||!FB.profile.perms)return;const pp=FB.profile.perms;Object.keys(pp).forEach(k=>{if(k.slice(0,2)==='b_'&&pp[k]===false){const e=$(k.slice(2));if(e)e.style.display='none'}});try{toolsSync()}catch(e){}}
+function applyHide(){if(role==='admin'&&FB.ok&&!FB.aud){['imp','bkp','fbk','rst','aud','mon','stf','prc'].forEach(i=>{const e=$(i);if(e)e.style.display='none'});try{toolsSync()}catch(e){}}if(FB.aud||!FB.profile||!FB.profile.perms)return;const pp=FB.profile.perms;Object.keys(pp).forEach(k=>{if(k.slice(0,2)==='b_'&&pp[k]===false){const e=$(k.slice(2));if(e)e.style.display='none'}});try{toolsSync()}catch(e){}}
 {const _u=updRole;updRole=function(){const r=_u.apply(this,arguments);applyHide();return r}}
 function compactUI(){
  const top=document.querySelector('.top'),g=document.querySelector('.g-tools');if(!top||!g||g.dataset.cp)return;g.dataset.cp=1;
