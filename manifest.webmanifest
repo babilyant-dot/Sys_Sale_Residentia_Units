@@ -1,6 +1,6 @@
 {
-  "name": "تسكين",
-  "short_name": "تسكين",
+  "name": "Taskeen",
+  "short_name": "Taskeen",
   "description": "نظام تسويق وبيع الوحدات السكنية الاستثمارية - من أنظمة رقيمك",
   "start_url": "./index.html",
   "scope": "./",
@@ -38,8 +38,8 @@
   "prefer_related_applications": false,
   "shortcuts": [
     {
-      "name": "تسكين",
-      "short_name": "تسكين",
+      "name": "Taskeen",
+      "short_name": "Taskeen",
       "url": "./index.html",
       "icons": [
         {
