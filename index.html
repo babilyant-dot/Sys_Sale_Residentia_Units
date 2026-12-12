@@ -3602,7 +3602,7 @@ function notifyLogin(){
   if(d.length)toast(d.map(r=>`الوحدة السكنية ${r.unit}: ${r.status==='approved'?'تمت الموافقة على البيع':'رُفض طلب البيع'+(r.note?' ('+r.note+')':'')}`).join(' | '))}}
 $('rq').onclick=()=>rqUI();
 function rqUI(){
- if(role!=='admin'){open_(`<h2>طلبات البيع</h2><div class="note">طلبات البيع متاحة للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close;return}
+ if(role!=='admin'&&!granted('rq')){open_(`<h2>طلبات البيع</h2><div class="note">طلبات البيع متاحة للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close;return}
  const pn=reqs.filter(r=>r.status==='pending').reverse(),inf=reqs.filter(r=>r.status==='info').reverse(),ni=inf.filter(r=>!seenOf(r)),oi=inf.filter(r=>seenOf(r)).slice(0,10),dn=reqs.filter(r=>r.status==='approved'||r.status==='rejected').slice(-10).reverse();
  const card=r=>`<div class="r" style="align-items:center"><span><b>الوحدة السكنية ${r.unit}</b> — ${esc(r.buyer.name)}${r.status==='approved'?' ✔ موافق عليه':r.status==='rejected'?' ✖ مرفوض':r.status==='info'&&r.kind==='price'?' — <b>تعديل سعر</b>':r.status==='info'?' — <b>بيع</b>':''}${r.status==='info'&&r.price?` — ${fm(r.price)}`:''}<br><small style="color:var(--mut)">${esc(r.by)} · ${dtf(r.at)}</small></span><button class="s" data-r="${r.rid}">${r.status==='pending'?'مراجعة':'تفاصيل'}</button></div>`;
  const sn=ntfSeen(),nrow=x=>`<div class="r" style="align-items:flex-start;${x.k>sn?'background:rgba(37,99,235,.10);border-radius:8px;padding:4px 6px':''}"><span><b>${esc(x.who||'')}</b>${x.rl?` <small style="color:var(--mut)">(${rlName(x.rl)})</small>`:''}${x.unit&&x.unit!=='—'?' — الوحدة '+esc(x.unit):''}<br><small style="color:var(--mut)">${esc(x.txt||'')}</small></span><small style="color:var(--mut);white-space:nowrap"><bdi>${esc(x.t||'')}</bdi></small></div>`,nu=ntfL.filter(x=>x.k>sn).length,
@@ -3898,7 +3898,7 @@ async function onAuth(user){
  try{const s=await FB.M.getDoc(FB.M.doc(FB.db,'users',user.uid)),p=s.exists()?s.data():null;
   const bad=!p?`لا يوجد مستند لهذا الحساب. المشروع الذي يقرأ منه النظام: ${(typeof FBCFG!=='undefined'&&FBCFG.projectId)||'؟'} — المسار المطلوب: users / ${user.uid} — البريد: ${user.email||''}`:p.active===false||String(p.active)==='false'?'هذا الحساب معطّل (الحقل active = false)':!['admin','sales','partner','auditor'].includes(p.role)?`الحقل role غير صحيح، والمسجّل: «${p.role}» (القيم المسموحة: admin, sales, partner, auditor)`:(p.role==='partner'&&!p.partnerId)?'حساب الشريك غير مرتبط بشريك (partnerId)':'';
   if(bad){await FB.M.signOut(FB.auth);toast(bad);gateErr(bad);return}
-  const ur=p.role==='auditor'?'admin':p.role;FB.aud=p.role==='auditor';FB.readonly=p.role==='admin'&&p.readonly===true;FB.uid=user.uid;FB.user=user;FB.profile=p;applyPerms();FB.staff=ur!=='partner';staff.length=0;if(ur==='sales')staff.push({name:p.name,email:p.email,uid:user.uid});
+  const ur=p.role==='auditor'?'admin':p.role;FB.aud=p.role==='auditor';FB.readonly=p.role==='admin'&&p.readonly===true;FB.uid=user.uid;FB.user=user;FB.profile=p;applyPerms();try{if(p.username&&!p.pwr_keep)FB.M.deleteDoc(FB.M.doc(FB.db,'pwreset',p.username)).catch(()=>{})}catch(e){}FB.staff=ur!=='partner';staff.length=0;if(ur==='sales')staff.push({name:p.name,email:p.email,uid:user.uid});
   if(p.role==='auditor'&&user.email&&String(p.email||'').toLowerCase()!==user.email.toLowerCase()){try{await FB.M.setDoc(FB.M.doc(FB.db,'users',user.uid),{email:user.email,pendingEmail:''},{merge:true});if(p.username)await FB.M.setDoc(FB.M.doc(FB.db,'authmap',p.username),{email:user.email});p.email=user.email;p.pendingEmail=''}catch(x){}}
   try{localStorage.setItem('rkSess','1')}catch(e){}close();gateHide();gateErr('');$('gp').value='';enter(ur,ur==='sales'?p.name:'',!FB.explicit);FB.explicit=false;(ur==='partner'?startPartner(p):startStaff({...p,role:ur}));presStart();if(FB.readonly)toast('حسابك بوضع القراءة فقط');queueSync()
  }catch(e){fbErr(e);if(!FB.uid){gateErr('تعذّرت قراءة بيانات الحساب ('+(e&&e.code||e&&e.message||'خطأ')+'). تأكد من نشر قواعد Firestore.');try{await FB.M.signOut(FB.auth)}catch(x){}}}}
@@ -3915,7 +3915,7 @@ function startStaff(p){stopStaff();const M=FB.M,db=FB.db,L=[];
   {let la=[],lb=[];const mg=()=>{const a=la.concat(lb).sort((x,y)=>y.k-x.k).slice(0,300);log.length=0;Array.prototype.push.apply(log,a.map(({t,who,unit,txt})=>({t,who,unit,txt})))},mk=(s,dst)=>{const a=[];s.forEach(d=>{const x=d.data();a.push({k:x.ts&&x.ts.toMillis?x.ts.toMillis():Date.now(),t:x.t,who:x.who,unit:x.unit,txt:x.txt,uid:x.uid||'',rl:x.rl||''})});return a};
    L.push(M.onSnapshot(M.query(M.collection(db,'log'),M.orderBy('ts','desc'),M.limit(200)),s=>{la=mk(s);la.forEach(x=>{if(x.txt==='تسجيل دخول'&&x.uid)LG[x.uid]=Math.max(LG[x.uid]||0,x.k)});mg();ntfL=la.filter(ntfOK).sort((a,b)=>b.k-a.k);if(!ntfFirst){ntfFirst=true;ntfInit(la.reduce((m,x)=>Math.max(m,x.k),0))}else s.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites){const x=c.doc.data();if(ntfOK({uid:x.uid,rl:x.rl,txt:x.txt}))toast(`${x.who||''}${x.rl?' ('+rlName(x.rl)+')':''}${x.unit&&x.unit!=='—'?' — الوحدة '+x.unit:''}: ${String(x.txt||'').slice(0,110)}`)}});updBadge()},fbErr));
    if(FB.aud)L.push(M.onSnapshot(M.collection(db,'presence'),s=>{PRES={};s.forEach(d=>{PRES[d.id]=d.data()});renderPres()},()=>{}));
-   if(FB.aud)L.push(M.onSnapshot(M.collection(db,'pwreset'),s=>{const n0=pwr.length;pwr.length=0;s.forEach(d=>pwr.push(d.id));const ms=(FB.aud?allU:staff).filter(u=>u.role!=='auditor'&&pwr.includes(u.username)).length;if(ms&&pwr.length>n0)toast('طلب استعادة كلمة مرور جديد ('+ms+')')},()=>{}));
+   if(FB.aud){let first=true;L.push(M.onSnapshot(M.collection(db,'pwreset'),s=>{const n0=pwr.length;pwr.length=0;s.forEach(d=>pwr.push(d.id));const ms=liveU().filter(u=>pwr.includes(u.username)).length;if(!first&&ms&&pwr.length>n0)toast('طلب استعادة كلمة مرور جديد ('+ms+')');first=false},()=>{}))}
    if(FB.aud)L.push(M.onSnapshot(M.query(M.collection(db,'audlog'),M.orderBy('ts','desc'),M.limit(200)),s=>{lb=mk(s);mg()},fbErr))}}
  L.push(zonesListen(M,db));
   L.push(M.onSnapshot(M.doc(db,'users',FB.uid),sn=>{if(sn.exists()&&!FB.aud){FB.profile=sn.data();applyPerms()}},()=>{}));
@@ -3953,7 +3953,7 @@ setInterval(()=>{if($('pres_tb'))renderPres()},30000);
 function usrUI(){if(!FB.aud||role!=='admin')return;
  const us=liveU().sort((a,b)=>['admin','sales','partner'].indexOf(a.role)-['admin','sales','partner'].indexOf(b.role)||(a.kind==='acct')-(b.kind==='acct'));
  const eff=(u,k,cap)=>{const p=u.perms||{};return cap?p[k]!==false:(p['b_'+k]!==undefined?p['b_'+k]===true:(DEFB[u.role]||[]).includes(k))};
- const cell=(u,k,cap)=>{const ok=cap?(CAPOK[u.role]||[]).includes(k):(SUPP[u.role]||[]).includes(k);return ok?`<td><input type="checkbox" class="pck" data-u="${u.uid}" data-k="${cap?k:'b_'+k}" ${eff(u,k,cap)?'checked':''}></td>`:`<td title="لا ينطبق على هذا النوع من الحسابات"><input type="checkbox" disabled style="width:22px;height:22px;opacity:.35"></td>`};
+ const cell=(u,k,cap)=>`<td><input type="checkbox" class="pck" data-u="${u.uid}" data-k="${cap?k:'b_'+k}" ${eff(u,k,cap)?'checked':''}></td>`;
  const th=t=>`<th style="padding:4px 6px;font-weight:700;font-size:11.5px;min-width:74px;vertical-align:bottom">${t}</th>`;
  const row=(u,cols,cap)=>`<tr style="border-top:1px solid var(--bd,#2a3350)"><td style="text-align:right;padding:6px"><b>${esc(u.name)}</b><br><small style="color:var(--mut)">${rolOf(u)}${u.active===false?' · معطّل':''}</small></td>${cols.map(c=>cell(u,c[0],cap)).join('')}</tr>`;
  const tbl=(cols,cap)=>`<div style="overflow:auto"><table style="border-collapse:collapse;text-align:center;width:100%"><tr><th style="text-align:right;padding:4px 6px;min-width:140px">المستخدم</th>${cols.map(c=>th(c[1])).join('')}</tr>${us.map(u=>row(u,cols,cap)).join('')}</table></div>`;
@@ -3961,7 +3961,7 @@ function usrUI(){if(!FB.aud||role!=='admin')return;
   +`<div class="sec">حالة الحسابات — نشط الآن (<span id="pres_n">0</span>)</div><div id="pres_tb"></div>`
   +(us.length?`<div class="sec">الصلاحيات (✓ = ممنوحة، بدونها = محجوبة)</div>`+tbl(CAPS,true)
    +`<div class="sec">إظهار / حجب الأيقونات والأزرار لكل حساب</div>`+tbl(BTNS,false)
-   +`<div class="note">كل الخيارات ظاهرة أمام كل الحسابات وتحدّد أنت منها. الخانة الباهتة غير القابلة للتحديد لا ينطبق ذلك الخيار على نوع الحساب. أيقونات الإدارة (رفع Excel، التصدير، التصفير) تُمنح للمدير فقط، ويحجبها النظام عن غيره.</div>`
+   +`<div class="note">كل الخيارات ظاهرة أمام كل الحسابات وتحدّد أنت منها. كل الخانات فعّالة لكل الحسابات. ملاحظة: بعض الأيقونات الإدارية تحتاج صلاحية على قاعدة البيانات نفسها، فإذا مُنحت لموظف تظهر له لكن عملياتها قد ترفضها القاعدة.</div>`
    :'<div class="note">لا توجد حسابات (الصلاحيات تحتاج الاتصال بقاعدة البيانات).</div>')
   +`<div class="sec">أمان الجلسات</div><label class="f">تسجيل خروج تلقائي عند عدم النشاط<select id="idl_s">${[[0,'معطّل'],[10,'10 دقائق'],[15,'15 دقيقة'],[30,'30 دقيقة'],[60,'ساعة'],[120,'ساعتان']].map(([v,t])=>`<option value="${v}" ${idleMin===v?'selected':''}>${t}</option>`).join('')}</select></label>`
   +`<div class="note">تُطبَّق التغييرات فور اختيارها وتصل للمستخدم لحظياً. هذا القسم يظهر لحسابك فقط، ولا يظهر لمدير النظام.</div>`
@@ -4026,7 +4026,7 @@ function partnerStats(){return partners.map(p=>{const us=Object.values(P).filter
  return{p,n:us.length,sold:sold.length,av:us.filter(u=>u.status==='avail').length,bd:us.filter(u=>u.status==='build').length,sv:sold.reduce((s,u)=>s+(u.price||0),0),rc:sold.reduce((s,u)=>s+pd_(u.buyer),0),due:sold.reduce((s,u)=>s+Math.max(0,effP(u)-pd_(u.buyer)),0)}})}
 function partnerTbl(n,o){if(!partners.length)return'';return `<h3>${o||'رابعاً'}: حصص الشركاء</h3><table><thead><tr><th>الشريك</th><th>الوحدات</th><th>مباعة</th><th>معروضة</th><th>قيد الإنجاز</th><th>قيمة المبيعات</th><th>المستلم</th><th>المستحق</th></tr></thead><tbody>${partnerStats().map(s=>`<tr><td>${esc(s.p.name)}</td><td>${s.n}</td><td>${s.sold}</td><td>${s.av}</td><td>${s.bd}</td><td>${n(s.sv)}</td><td>${n(s.rc)}</td><td>${n(s.due)}</td></tr>`).join('')}</tbody></table>`}
 function ptnUI(){
- if(role!=='admin'){open_(`<h2>الشركاء</h2><div class="note">إدارة الشركاء متاحة للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close;return}
+ if(role!=='admin'&&!granted('ptn')){open_(`<h2>الشركاء</h2><div class="note">إدارة الشركاء متاحة للمدير فقط.</div><button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close;return}
  const st=partnerStats(),free=Object.values(P).filter(u=>!PMAP[u.id]).length;
  open_(`<h2>${ic('handshake')} الشركاء وتوزيع الوحدات</h2>`+(partners.length?st.map(s=>`<div class="r" style="align-items:center"><span><i class="pd2" style="background:${s.p.color}"></i><b>${esc(s.p.name)}</b><br><small style="color:var(--mut)">${s.n} وحدة · مباعة ${s.sold} · معروضة ${s.av} · قيد الإنجاز ${s.bd}</small></span><span><button class="s" data-pe="${s.p.id}">الوحدات</button> ${FB.aud?`<button class="s" data-pa="${s.p.id}">حساب الشريك</button> `:''}<button class="s dan" data-pdl="${s.p.id}">حذف</button></span></div>`).join('')+`<div class="note">وحدات بدون شريك: ${free}</div>`:'<div class="note">لا يوجد شركاء بعد.</div>')
   +`<div class="sec">إضافة شريك</div>`+inp('pn_name','اسم الشريك','')+`<label class="f">اللون<select id="pn_col">${PAL.map((c,i)=>`<option value="${c}" ${i===partners.length%PAL.length?'selected':''}>${PALN[i]}</option>`).join('')}</select></label><div id="pe2" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="pn_add">إضافة شريك</button><div class="note">بعد إضافة الشريك اضغط "الوحدات" لتحديد وحداته: نطاق (من رقم إلى رقم) ووحدات منفردة.</div><button class="x" id="cl">إغلاق</button>`);
@@ -4110,7 +4110,7 @@ function startPartner(p){stopStaff();const M=FB.M,db=FB.db,L=[];
  if(p.seeBuyers)L.push(M.onSnapshot(M.query(M.collection(db,'buyers'),M.where('partnerId','==',p.partnerId)),s=>{s.docChanges().forEach(c=>{const x=P[UID(c.doc.id)];if(!x)return;x.buyer=c.type==='removed'?null:normBuyer(c.doc.data())});schedPaint()},fbErr));
  unsubs=L}
 function myUI(){
- if(role!=='partner')return;const s=partnerStats()[0],see=!!(FB.profile&&FB.profile.seeBuyers);
+ if(role!=='partner'&&!granted('mys'))return;const s=partnerStats()[0],see=!!(FB.profile&&FB.profile.seeBuyers);
  open_(`<h2>${ic('handshake')} وحداتي${s?' — '+esc(s.p.name):''}</h2>`+(s?R('عدد وحداتي',s.n)+R('المباعة',s.sold)+R('المعروضة',s.av)+R('قيد الإنجاز',s.bd):'<div class="note">لا توجد وحدات مخصصة لك بعد.</div>')+`<button class="x" id="cl">إغلاق</button>`);$('cl').onclick=close}
 $('mys').onclick=myUI;
 function setUnitPartner(id,pid,ch){const old=PMAP[id]||'';if(old===pid)return;const op=partners.find(p=>p.id===old),np=partners.find(p=>p.id===pid);
@@ -4191,7 +4191,7 @@ function applyPerms(){const pp=(!FB.aud&&FB.profile&&FB.profile.perms)||{};perm=
 function applyHide(){const a=role==='admin',r=$('rpc');if(r){r.style.display=(a||role==='sales'||granted('rpc'))?'':'none';$('inst2').style.display=(role==='view'||isStandalone())?'none':'';defBadge()}
  document.body.classList.toggle('plainadm',a&&FB.ok&&!FB.aud);
  if(FB.aud||!FB.profile||!FB.profile.perms){try{toolsSync()}catch(e){}return}
- const pp=FB.profile.perms,sup=SUPP[role]||[];
+ const pp=FB.profile.perms,sup=BTNS.map(x=>x[0]);
  sup.forEach(k=>{const e=$(k);if(!e)return;if(pp['b_'+k]===false)e.style.display='none';else if(pp['b_'+k]===true&&!(k==='inst2'&&(role==='view'||isStandalone())))e.style.display=''});
  try{toolsSync()}catch(e){}}
 {const _u=updRole;updRole=function(){const r=_u.apply(this,arguments);applyHide();return r}}
@@ -4706,7 +4706,7 @@ const rolOf=u=>u?(u.role==='sales'&&u.kind==='acct'?'موظف حسابات':(acR
 /* حساب قديم استُبدل (بعد تغيير كلمة المرور/الاسم) أو معطّل ومكرر */
 const supersededU=u=>u.active===false&&allU.some(x=>x!==u&&x.active!==false&&x.role===u.role&&(x.username===u.username||x.name===u.name));
 const liveU=()=>allU.filter(u=>u.role!=='auditor'&&!supersededU(u));
-function audUI(){if(role!=='admin'||!FB.ok)return;const A=!!FB.aud,LU=liveU(),old=allU.filter(u=>u.role!=='auditor'&&supersededU(u)&&(A||u.role!=='admin'));
+function audUI(){if(!(role==='admin'||granted('aud'))||!FB.ok)return;const A=!!FB.aud,LU=liveU(),old=allU.filter(u=>u.role!=='auditor'&&supersededU(u)&&(A||u.role!=='admin'));
  const grp=(r,t,f)=>{const a=LU.filter(u=>u.role===r&&(f?f(u):true));return `<div class="sec">${t} (${a.length})</div>`+(a.length?a.map(u=>{const p=r==='partner'?partners.find(x=>x.id===u.partnerId):null;return `<div class="r" style="align-items:center"><span><b>${esc(u.name)}</b><br><small style="color:var(--mut)"><bdi>${esc(u.username||'')}</bdi> · ${u.active===false?'معطّل':u.readonly?'قراءة فقط':'مفعّل'}${p?' · '+esc(p.name):''}</small></span><button class="s" data-ac="${u.uid}">إدارة</button></div>`}).join(''):'<div class="note">لا توجد حسابات.</div>')};
  open_(`<h2>${ic('key')} إدارة الحسابات</h2>`+pwrBox(LU,'ac')+(A?grp('auditor','مشرف النظام'):'')+(A?grp('admin','مديرو النظام'):'')+grp('sales','موظفو المبيعات',u=>u.kind!=='acct')+grp('sales','موظفو الحسابات',u=>u.kind==='acct')+grp('partner','الشركاء')
   +`<div class="sec">إنشاء حساب جديد</div><label class="f">نوع الحساب<select id="ac_r"><option value="sales">موظف مبيعات</option><option value="acct">موظف حسابات</option>${A?'<option value="admin">مدير نظام</option>':''}<option value="partner">شريك</option></select></label>`+inp('ac_n','الاسم','')+inp('ac_u','اسم المستخدم (أحرف إنجليزية وأرقام)','')+inp('ac_p','كلمة المرور (6 أحرف على الأقل)','','password')+`<div id="ac_x"></div><div id="ame" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="ac_add">إنشاء الحساب</button>`
