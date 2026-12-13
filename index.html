@@ -855,6 +855,7 @@ html body .zhint{padding:6px 10px!important;margin:0 0 6px!important;font-size:1
 @media print{#prt{padding-bottom:26mm!important}#prt>.rkpf{position:fixed!important;bottom:0;left:0;right:0;margin:0!important;padding:6px 3mm 0!important;background:#fff!important;border-top:2.5px solid #d4af37!important;z-index:9}}
 #prc,#rep,#mon,#dfl,#prd{display:none!important}body.plainadm #fbk,body.plainadm #stf{display:none!important}
 html body .tb[style*="display:none"],html body .tb[style*="display: none"],html body .tmore .tb[style*="display:none"],html body .tmore .tb[style*="display: none"],html body .tfeat .tb[style*="display:none"],html body .tfeat .tb[style*="display: none"]{display:none!important}
+@media(max-width:1330px){html body .top{flex-wrap:wrap!important;row-gap:6px!important;height:auto!important}html body .top>.g-sess{margin-inline-start:auto!important;flex:0 0 auto}}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Montserrat:wght@700;800&display=swap" rel="stylesheet"></head><body>
 <div id="splash"></div>
 <script>
@@ -3237,7 +3238,8 @@ const fz=n=>Number(n||0).toLocaleString('en-US')+' د.ع',pd_=b=>{if(!(b&&b.pays
 let RCU=null;const MAXI=120,ppOf=b=>{const d=(b&&b.pp)||[];return((b&&b.pays)||[]).map((_,i)=>i?(+d[i]||0):0)},spreadEq=(rem,m)=>{const g=rem/m>=1000?1000:1,base=Math.floor(rem/m/g)*g,a=Array(m).fill(base);a[m-1]=rem-base*(m-1);return a};
 const impOf=b=>+(b&&b.imp)||0,rdOf=b=>{const d=(b&&b.rd)||[];return((b&&b.pays)||[]).map((_,i)=>d[i]||'')},plbl=(b,i)=>i===0?'المقدمة':(SALET(b)==='cash'?'تسديد '+i:(i===((b.pays||[]).length-1)?'دفعة تسليم المفتاح':'القسط '+i));
 const fm=n=>n?Number(n).toLocaleString('en-US')+' د.ع':'غير محدد';
-const canEdit=u=>role==='admin'||(role==='sales'&&!pendingOf(u.id)&&!heldByOther(u)&&(u.status!=='sold'||(u.buyer&&u.buyer.agent===ME)));
+const ownS=b=>!!b&&(b.agent===ME||perm.editsale);
+const canEdit=u=>role==='admin'||(role==='sales'&&!pendingOf(u.id)&&!heldByOther(u)&&(u.status!=='sold'||ownS(u.buyer)));
 $('bg').setAttribute('d',D.BG);
 const g=$('pl');
 Object.values(P).forEach(u=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',u.d);p.setAttribute('class','p');p.dataset.id=u.id;u.el=p;g.appendChild(p);
@@ -3636,7 +3638,7 @@ function decide(rid,ok,reason){
  u.pend=false;r.by2=ME;r.decAt=new Date();r.seen=false;
  log.unshift({t:TS(),who:WH(),unit:r.unit,txt:(ok?'موافقة على طلب بيع من الموظف ':'رفض طلب بيع من الموظف ')+r.by+(reason?' — السبب: '+reason:'')});
  paint();updBadge();rqUI()}
-let heat=false,target=10,showLB=true,pulseId=0,perm={sell:true,price:true,zones:true};
+let heat=false,target=10,showLB=true,pulseId=0,perm={sell:true,price:true,zones:true,editsale:true};
 const modelOf=u=>u.area===250?{n:'B',img:MODELIMG.B}:u.area===200?{n:'C',img:MODELIMG.C}:null;
 const todayS=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function addM(s,k){const [y,m,d]=s.split('-').map(Number),t=new Date(y,m-1+k,1),dim=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(Math.min(d,dim)).padStart(2,'0')}
@@ -3683,11 +3685,11 @@ ${can?'<table style="margin-top:26px"><tr><td style="height:80px;vertical-align:
 function extraCard(u){
  let h='';
  if(role==='view'||role==='partner')return h;h+=`<button class="x pri" id="stm">كشف الوحدة السكنية (طباعة)</button>`;if(role==='sales'&&partnerOf(u))h+='<div class="note">هذه الوحدة السكنية مخصصة لشريك، والبيع أو الحجز المؤقت من صلاحية المدير.</div>';
- if(u.status==='sold'&&u.buyer&&(role==='admin'||(role==='sales'&&u.buyer.agent===ME))){const cs=SALET(u.buyer)==='cash';if(instN(u.buyer)<MAXI)h+=`<button class="x pri" id="apay">${cs?'إضافة تسديد':'إضافة قسط'}</button>`;const o=overdueOf(u);if(o>0){h+=`<div class="note">مبلغ متأخر عن موعد التسديد: <b>${fz(o)}</b></div>`;const wl=waLink(u);if(wl)h+=`<a class="x" style="display:block;text-align:center;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${wl}">تذكير عبر الواتساب</a>`;}}
+ if(u.status==='sold'&&u.buyer&&(role==='admin'||(role==='sales'&&ownS(u.buyer)))){const cs=SALET(u.buyer)==='cash';if(instN(u.buyer)<MAXI)h+=`<button class="x pri" id="apay">${cs?'إضافة تسديد':'إضافة قسط'}</button>`;const o=overdueOf(u);if(o>0){h+=`<div class="note">مبلغ متأخر عن موعد التسديد: <b>${fz(o)}</b></div>`;const wl=waLink(u);if(wl)h+=`<a class="x" style="display:block;text-align:center;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${wl}">تذكير عبر الواتساب</a>`;}}
  const hd=holdOf(u);
  if(hd){h+=`<div class="note">محجوزة مؤقتاً للزبون ${esc(hd.name)} (بواسطة ${esc(hd.by)}) — تنتهي بعد ${leftTxt(hd.until-Date.now())}.</div>`;if(role==='admin'||hd.by===ME)h+='<button class="x dan" id="rh">إلغاء الحجز المؤقت</button>'}
  else if(u.status==='avail'&&!pendingOf(u.id)&&!(role==='sales'&&partnerOf(u)))h+=`<div class="sec">حجز مؤقت</div>`+inp('h_name','اسم الزبون','')+`<label class="f">المدة<select id="h_h"><option value="24">24 ساعة</option><option value="48">48 ساعة</option><option value="72">72 ساعة</option></select></label><button class="x" id="mh">حجز مؤقت للوحدة السكنية</button>`;
- if(u.price>0)h+=`<div class="sec">حاسبة الأقساط</div>`+`<div class="prow2">`+inp('c_down','المقدمة (د.ع)',Math.round(u.price*0.3/1000)*1000,'number')+inp('c_imp','دفعة التحسينات (د.ع)',0,'number')+`</div>`+inp('c_n','عدد الأشهر',24,'number')+inp('c_start','تاريخ بداية الدفعات',todayS(),'date')+'<div id="c_out"></div><button class="x" id="cp">طباعة عرض سعر PDF</button>'+(u.status==='sold'&&u.buyer&&(role==='admin'||u.buyer.agent===ME)?'<button class="x pri" id="cs">حفظ كجدول دفعات للمستفيد</button>':'');
+ if(u.price>0)h+=`<div class="sec">حاسبة الأقساط</div>`+`<div class="prow2">`+inp('c_down','المقدمة (د.ع)',Math.round(u.price*0.3/1000)*1000,'number')+inp('c_imp','دفعة التحسينات (د.ع)',0,'number')+`</div>`+inp('c_n','عدد الأشهر',24,'number')+inp('c_start','تاريخ بداية الدفعات',todayS(),'date')+'<div id="c_out"></div><button class="x" id="cp">طباعة عرض سعر PDF</button>'+(u.status==='sold'&&u.buyer&&(role==='admin'||ownS(u.buyer))?'<button class="x pri" id="cs">حفظ كجدول دفعات للمستفيد</button>':'');
  else h+='<div class="note">يحدد المدير سعر الوحدة السكنية لتفعيل حاسبة الأقساط وعرض السعر.</div>';
  if(u.status==='sold'&&u.buyer&&u.buyer.plan){const t=todayS(),rec=pd_(u.buyer);let cum=0;
   h+=`<div class="sec">جدول الدفعات</div>`+u.buyer.plan.map(p=>{cum+=p.amt;const st=cum<=rec?'مسدد':p.due<t?'متأخر':'قادم';return `<div class="r"><span>${p.k} — <bdi>${p.due}</bdi></span><span>${fz(p.amt)} · <b style="color:${st==='متأخر'?'var(--build)':st==='مسدد'?'var(--tx)':'var(--mut)'}">${st}</b></span></div>`}).join('');
@@ -3702,10 +3704,10 @@ function bindExtra(u){
  if($('c_down')){const rc=()=>{const c=getCalc(u);$('c_out').innerHTML=R('المتبقي بعد المقدمة والتحسينات',fz(c.rest))+(c.imp?R('دفعة التحسينات',fz(c.imp)):'')+R('القسط الشهري',`<b>${fz(c.mon)}</b>`)+R('عدد الأقساط',c.plan.filter(p=>p.k!=='المقدمة'&&p.k!=='دفعة التحسينات').length)+(()=>{const kd=c.plan.filter(p=>p.k==='دفعة تسليم المفتاح')[0];return kd?R('دفعة تسليم المفتاح (آخر قسط)',`<b>${fz(kd.amt)}</b>`):''})()};
   ['c_down','c_imp','c_n','c_start'].forEach(i=>$(i).oninput=rc);rc();
   $('cp').onclick=()=>printOffer(u,getCalc(u));
-  if($('cs'))$('cs').onclick=()=>{if(!(role==='admin'||(u.buyer&&u.buyer.agent===ME)))return;const c=getCalc(u);u.buyer.plan=c.plan;log.unshift({t:TS(),who:WH(),unit:u.id,txt:`اعتماد جدول دفعات (${c.plan.length} دفعة)`});show(u.id)}}
+  if($('cs'))$('cs').onclick=()=>{if(!(role==='admin'||(u.buyer&&ownS(u.buyer))))return;const c=getCalc(u);u.buyer.plan=c.plan;log.unshift({t:TS(),who:WH(),unit:u.id,txt:`اعتماد جدول دفعات (${c.plan.length} دفعة)`});show(u.id)}}
  if($('apay'))$('apay').onclick=()=>addPayUI(u);
  document.querySelectorAll('#card button[data-dp]').forEach(btn=>btn.onclick=()=>delPayUI(u,+btn.dataset.dp));
- document.querySelectorAll('#card button[data-mp]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.mp,b=u.buyer;if(!b||!(role==='admin'||(role==='sales'&&b.agent===ME)))return;if(pstOf(b)[i])return;open_(`<h2>تسجيل تسديد — الوحدة السكنية ${u.id}</h2>`+R('الدفعة',plbl(b,i))+R('المبلغ المقرر',fz(b.pays[i]))+inp('rp_a','المبلغ المستلم فعلياً (د.ع)',b.pays[i],'number')+inp('rp_d','تاريخ الوصل (تاريخ التسديد الفعلي)',todayS(),'date')+`<label class="f" style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" id="rp_p" checked style="width:auto"> إصدار وصل استلام ورقي (طباعة) بعد التسجيل</label><div class="note">إذا كان المبلغ المستلم أقل من المقرر، يُعدّ التسديد جزئياً ويُوزَّع المتبقي بالتساوي على باقي الأقساط غير المسددة.</div><div id="rp_e" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="rp_s">تأكيد التسديد</button><button class="x" id="rp_b">رجوع</button>`);$('rp_b').onclick=()=>show(u.id);$('rp_s').onclick=()=>{const d=$('rp_d').value,a=Math.round(+$('rp_a').value),er=m=>{$('rp_e').textContent=m;$('rp_e').style.display='block'},due=+b.pays[i]||0;if(!d)return er('حدد تاريخ الوصل');if(!(a>0))return er('اكتب مبلغاً صحيحاً');if(a>due)return er('المبلغ المستلم أكبر من القسط المقرر ('+fz(due)+')؛ عدّل مبلغ القسط أو سجّل دفعة منفصلة');
+ document.querySelectorAll('#card button[data-mp]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.mp,b=u.buyer;if(!b||!(role==='admin'||(role==='sales'&&ownS(b))))return;if(pstOf(b)[i])return;open_(`<h2>تسجيل تسديد — الوحدة السكنية ${u.id}</h2>`+R('الدفعة',plbl(b,i))+R('المبلغ المقرر',fz(b.pays[i]))+inp('rp_a','المبلغ المستلم فعلياً (د.ع)',b.pays[i],'number')+inp('rp_d','تاريخ الوصل (تاريخ التسديد الفعلي)',todayS(),'date')+`<label class="f" style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" id="rp_p" checked style="width:auto"> إصدار وصل استلام ورقي (طباعة) بعد التسجيل</label><div class="note">إذا كان المبلغ المستلم أقل من المقرر، يُعدّ التسديد جزئياً ويُوزَّع المتبقي بالتساوي على باقي الأقساط غير المسددة.</div><div id="rp_e" class="note" style="display:none;color:var(--build)"></div><button class="x pri" id="rp_s">تأكيد التسديد</button><button class="x" id="rp_b">رجوع</button>`);$('rp_b').onclick=()=>show(u.id);$('rp_s').onclick=()=>{const d=$('rp_d').value,a=Math.round(+$('rp_a').value),er=m=>{$('rp_e').textContent=m;$('rp_e').style.display='block'},due=+b.pays[i]||0;if(!d)return er('حدد تاريخ الوصل');if(!(a>0))return er('اكتب مبلغاً صحيحاً');if(a>due)return er('المبلغ المستلم أكبر من القسط المقرر ('+fz(due)+')؛ عدّل مبلغ القسط أو سجّل دفعة منفصلة');
  if(a<due&&!confirm('المبلغ المستلم '+fz(a)+' أقل من المقرر '+fz(due)+'. سيُسجَّل تسديداً جزئياً ويُوزَّع المتبقي '+fz(due-a)+' بالتساوي على باقي الأقساط. هل تؤكد؟'))return;
  const lb0=plbl(b,i),r=applyPay(b,i,a,d);log.unshift({t:TS(),who:WH(),unit:u.id,txt:r.partial?`تسديد جزئي ${lb0}: ${fz(a)} من أصل ${fz(due)} — وصل ${d} — وُزّع المتبقي ${fz(r.short)} على ${r.n} ${r.added?'قسط جديد':'قسط'}`:`تسجيل تسديد ${lb0}: ${fz(a)} — تاريخ الوصل ${d}`});const pr0=$('rp_p').checked;paint();show(u.id);if(pr0)printReceipt(u,i)}});
  }
@@ -3716,7 +3718,7 @@ function applyPay(b,i,amt,rdate){const ps=pstOf(b),rd=rdOf(b),pp=ppOf(b),ds=pdat
   else{const ld=ds.filter(Boolean).pop()||rdate;b.pays.push(short);ds.push(addM(ld,1));ps.push(0);rd.push('');pp.push(0);r.added=true;r.n=1}
   pp[i]=due;b.pays[i]=amt}
  ps[i]=1;rd[i]=rdate;b.pst=ps;b.rd=rd;b.pp=pp;b.pdates=ds;if(b.dates)b.dates=ds;return r}
-function delPayUI(u,i){const b=u.buyer;if(!b||!(role==='admin'||(role==='sales'&&b.agent===ME))||!(i>=1&&i<b.pays.length)||pstOf(b)[i])return;const ps=pstOf(b),oth=b.pays.map((x,j)=>j).filter(j=>j>=1&&j!==i&&!ps[j]),x=+b.pays[i]||0,lb=plbl(b,i);
+function delPayUI(u,i){const b=u.buyer;if(!b||!(role==='admin'||(role==='sales'&&ownS(b)))||!(i>=1&&i<b.pays.length)||pstOf(b)[i])return;const ps=pstOf(b),oth=b.pays.map((x,j)=>j).filter(j=>j>=1&&j!==i&&!ps[j]),x=+b.pays[i]||0,lb=plbl(b,i);
  open_(`<h2>حذف ${lb} — الوحدة السكنية ${u.id}</h2>`+R('المبلغ',fz(x))+R('تاريخ الاستحقاق',pdates(b)[i]||'—')+`<label class="f">معالجة مبلغ القسط المحذوف<select id="dp_m"><option value="1" ${oth.length?'selected':''} ${oth.length?'':'disabled'}>توزيعه بالتساوي على باقي الأقساط غير المسددة (${oth.length} قسط)</option><option value="0" ${oth.length?'':'selected'}>حذفه فقط (يقلّ مجموع الدفعات المجدولة)</option></select></label><div class="note">لا يمكن التراجع تلقائياً عن الحذف، لكنه يُسجَّل في سجل العمليات.</div><button class="x dan" id="dp_s">تأكيد الحذف</button><button class="x" id="dp_b">رجوع</button>`);
  $('dp_b').onclick=()=>show(u.id);$('dp_s').onclick=()=>{const m=+$('dp_m').value&&oth.length;if(m){const sp=spreadEq(x,oth.length);oth.forEach((j,k)=>{b.pays[j]=(+b.pays[j]||0)+sp[k]})}
   const ds=pdates(b),rd=rdOf(b),pp=ppOf(b);[b.pays,ds,ps,rd,pp].forEach(a=>a.splice(i,1));b.pdates=ds;if(b.dates)b.dates=ds;b.pst=ps;b.rd=rd;b.pp=pp;b.stype=SALET(b);
@@ -3728,7 +3730,7 @@ function tafqeet(n){n=Math.round(+n||0);if(n===0)return 'صفر';const O=['','و
  return parts.join(' و')}
 const rcDate=(b,k)=>{const ds=pdates(b);return k==='D'?(ds[0]||''):k==='I'?(b.impd||ds[0]||''):(rdOf(b)[+k]||ds[+k]||'')};
 const rcNo=(u,k)=>{const d=rcDate(u.buyer,k).replace(/-/g,'');return `${u.id}-${d||'0'}-${k}`};
-function printReceipt(u,k){const b=u.buyer;if(!b||!(role==='admin'||(role==='sales'&&b.agent===ME)))return;k=String(k);const i=k==='D'?0:k==='I'?-1:+k,pays=(b.pays||[]).map(Number),ps=pstOf(b),amt=k==='I'?impOf(b):(pays[i]||0);if(!(amt>0))return;
+function printReceipt(u,k){const b=u.buyer;if(!b||!(role==='admin'||(role==='sales'&&ownS(b))))return;k=String(k);const i=k==='D'?0:k==='I'?-1:+k,pays=(b.pays||[]).map(Number),ps=pstOf(b),amt=k==='I'?impOf(b):(pays[i]||0);if(!(amt>0))return;
  const n=x=>Number(x||0).toLocaleString('en-US'),lg=document.querySelector('.brand img').src,now=new Date(),pad=x=>String(x).padStart(2,'0'),t=todayS(),md=modelOf(u),z=(typeof ZMAP!=='undefined'&&ZMAP[u.id])?(zones.find(q=>q.id===ZMAP[u.id])||{}).name:'',dd=(a,c)=>Math.round((new Date(a)-new Date(c))/864e5);
  const lab=k==='D'?'المقدمة':k==='I'?'دفعة التحسينات':plbl(b,i),dt=rcDate(b,k)||t,no=rcNo(u,k),pp=i>0?ppOf(b)[i]:0,tot=effP(u),paid=pd_(b),rm=Math.max(0,tot-paid),cash=SALET(b)==='cash',who=ME||RL[role]||'';
  const nx=pays.map((x,j)=>({d:pdates(b)[j],j,x,p:ps[j]})).filter(o=>!o.p&&o.d).sort((a,c)=>a.d<c.d?-1:1)[0];
@@ -4184,10 +4186,10 @@ function updBadge(){updBadge0();toolsSync()}
 function toggleTools(){}
 function toolsSync(){const g=document.querySelector('.g-tools');if(g)tsecSync(g)}
 
-const CAPS=[['sell','تسجيل البيع مباشرة'],['price','تعديل السعر والمساحة'],['zones','إدارة المراحل والزونات والوحدات']];
+const CAPS=[['sell','تسجيل البيع مباشرة'],['price','تعديل السعر والمساحة'],['zones','إدارة المراحل والزونات والوحدات'],['editsale','بيع وتعديل بيع كل الوحدات (بما فيها مبيعات الموظفين الآخرين)']];
 const BTNS=[['rq','الإشعارات وطلبات البيع'],['rpc','التقارير'],['dsh','لوحة المؤشرات'],['lgb','سجل العمليات والرقابة'],['ptn','الشركاء'],['imp','رفع ملف Excel'],['bkp','تصدير Excel'],['rst','تصفير البيانات'],['aud','إدارة الحسابات'],['inst2','تثبيت التطبيق'],['mys','وحداتي']];
-const SUPP={admin:['rq','rpc','dsh','lgb','ptn','imp','bkp','rst','aud','inst2'],sales:['rpc','dsh','lgb','inst2'],partner:['mys','inst2']},DEFB={admin:['rq','rpc','dsh','lgb','ptn','aud','inst2'],sales:['rpc','inst2'],partner:['mys','inst2']},CAPOK={admin:['sell','price','zones'],sales:['sell','price','zones'],partner:[]};
-function applyPerms(){const pp=(!FB.aud&&FB.profile&&FB.profile.perms)||{};perm={sell:pp.sell!==false,price:pp.price!==false,zones:pp.zones!==false};try{updRole()}catch(e){}}
+const SUPP={admin:['rq','rpc','dsh','lgb','ptn','imp','bkp','rst','aud','inst2'],sales:['rpc','dsh','lgb','inst2'],partner:['mys','inst2']},DEFB={admin:['rq','rpc','dsh','lgb','ptn','aud','inst2'],sales:['rpc','inst2'],partner:['mys','inst2']},CAPOK={admin:['sell','price','zones','editsale'],sales:['sell','price','zones','editsale'],partner:[]};
+function applyPerms(){const pp=(!FB.aud&&FB.profile&&FB.profile.perms)||{};perm={sell:pp.sell!==false,price:pp.price!==false,zones:pp.zones!==false,editsale:pp.editsale!==false};try{updRole()}catch(e){}}
 function applyHide(){const a=role==='admin',r=$('rpc');if(r){r.style.display=(a||role==='sales'||granted('rpc'))?'':'none';$('inst2').style.display=(role==='view'||isStandalone())?'none':'';defBadge()}
  document.body.classList.toggle('plainadm',a&&FB.ok&&!FB.aud);
  if(FB.aud||!FB.profile||!FB.profile.perms){try{toolsSync()}catch(e){}return}
